@@ -459,6 +459,16 @@
   }
   @media (orientation:portrait) and (max-width:700px){ .feed{top:11px;left:110px;right:auto;width:118px} .logo{letter-spacing:3px} .logo small{display:none} }
   @media (orientation:landscape) and (max-height:500px){ .feed{top:13px;left:180px;right:auto;width:150px} }
+  /* ---------- bet picker: tap a bet amount to choose any stake ---------- */
+  .betbox .bv{cursor:pointer}
+  .chips{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+  .chips.quick{margin-top:12px;padding-top:12px;border-top:1px solid rgba(226,178,74,.25)}
+  .chip{height:46px;border-radius:12px;border:2px solid rgba(226,178,74,.55);background:rgba(14,9,3,.6);color:#fff3d0;cursor:pointer;
+    font-family:'Arial Black','Segoe UI',sans-serif;font-size:.92rem;letter-spacing:.5px;font-variant-numeric:tabular-nums}
+  .chip:hover{border-color:#ffe9a8}
+  .chip:active{transform:translateY(2px)}
+  .chip.sel{background:linear-gradient(180deg,#ffe066,#f4b52c 55%,#c47f12);color:#2a1802;border-color:#6a4708;box-shadow:0 0 0 2px #fff0b0 inset}
+  .chips.quick .chip{color:#f3d79a;font-size:.82rem}
 </style>
 </head>
 <body>
@@ -505,14 +515,14 @@
   <div class="bets" id="bets">
     <div class="betbox" id="bet0">
       <button class="bstep" data-bet="0" data-d="-1" aria-label="Lower bet 1">−</button>
-      <div class="bv"><div class="v" id="betVal0">€10</div><div class="k" id="betCap0">BET</div></div>
+      <div class="bv" data-pick="0" role="button" aria-label="Choose the amount of bet 1"><div class="v" id="betVal0">€10</div><div class="k" id="betCap0">BET</div></div>
       <button class="bstep" data-bet="0" data-d="1" aria-label="Raise bet 1">+</button>
       <button class="take" id="take0">TAKE 1<small id="takeSub0"></small></button>
       <div class="tookv"><div class="v" id="tookVal0"></div><div class="k">BET 1 TAKEN</div></div>
     </div>
     <div class="betbox off" id="bet1">
       <button class="bstep" data-bet="1" data-d="-1" aria-label="Lower bet 2">−</button>
-      <div class="bv"><div class="v" id="betVal1">€10</div><div class="k">BET 2</div></div>
+      <div class="bv" data-pick="1" role="button" aria-label="Choose the amount of bet 2"><div class="v" id="betVal1">€10</div><div class="k">BET 2 ▾</div></div>
       <button class="bstep" data-bet="1" data-d="1" aria-label="Raise bet 2">+</button>
       <button class="bdel" id="delBet" aria-label="Remove bet 2">✕</button>
       <button class="take" id="take1">TAKE 2<small id="takeSub1"></small></button>
@@ -551,11 +561,11 @@ const HEAT_ROOMS = 20;                       // rooms over which the atmosphere 
 const heat = () => inRound ? Math.min(1, pos/HEAT_ROOMS) : 0;
 const SCENES = {entrance:'art/scene-1-entrance.png', run:'art/scene-2-run.png', unstable:'art/scene-3-unstable.png', collapse:'art/scene-4-collapse.png'};
 
-let balance=100000, jackpot=4318.62, betIdx=3, vaultIdx=0;
+let balance=100000, jackpot=4318.62, betIdx=4, vaultIdx=0;
 // One or two bets ride the same round (the same vault, the same collapse room). Each is settled on its own:
 // taken out at the multiplier of the room it left from, or lost if it is still in when the vault falls.
 // `on` = part of the round, `live` = still inside, `took` = what it was paid, `tookAt` = the room it left from.
-const bets=[{idx:3,on:true,live:false,took:0,tookAt:0},{idx:3,on:false,live:false,took:0,tookAt:0}];
+const bets=[{idx:4,on:true,live:false,took:0,tookAt:0},{idx:4,on:false,live:false,took:0,tookAt:0}];   // idx 4 = €10
 const stakeOf=b=>BETS[b.idx];
 const placedBets=()=>bets.filter(b=>b.on);
 const liveBets=()=>bets.filter(b=>b.live);
@@ -860,7 +870,7 @@ function setMult(n,animate){
   } else {$('mult').textContent=target.toFixed(2)+'x';$('pwin').textContent=fmt(liveStake()*target);}
 }
 function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('show'),1800);}
-const BETS=[1,2,5,10,25,50,100,250];
+const BETS=[1,2,3,5,10,15,20,25,50,75,100,150,200,250,500,1000];   // demo stake ladder; a real operator sets its own limits
 
 //============ IDLE / ROUND ============
 function setIdleUI(){
@@ -1050,7 +1060,7 @@ function saveSeed(){const v=$('csIn').value.trim();if(v)clientSeed=v;closeModal(
 function openHelp(){
   sfx.card(true); $('modal').classList.add('show');
   $('mcard').innerHTML=`<h2>HOW TO PLAY · DEEPER</h2>
-    <p>① Pick your <b>bet</b> and tap <b>PLAY</b>.</p>
+    <p>① Pick your <b>bet</b> with − and +, or tap the amount to choose from the full list. Then tap <b>PLAY</b>.</p>
     <p>② Tap <b>GO DEEPER</b> to run to the next room. Every room you pass makes your treasure bigger.</p>
     <p>③ Tap <b>ESCAPE</b> to keep your treasure. If the vault falls down while you are inside, you lose your bet.</p>
     <p>➕ Tap <b>+ BET 2</b> to place a second bet on the same round. Each bet has its own <b>TAKE</b> button, so you can take one out early and let the other go deeper. A bet still inside when the vault falls is lost.</p>
@@ -1112,7 +1122,7 @@ function refreshBets(){
     $('takeSub'+i).textContent=fmt(stakeOf(b)*m);
     $('tookVal'+i).textContent='✓ '+fmt(b.took);
   });
-  $('betCap0').textContent=dual?'BET 1':'BET';
+  $('betCap0').textContent=(dual?'BET 1':'BET')+' ▾';
   $('addBet').classList.toggle('hide',dual||inRound);
   if(!inRound){ $('deeperSub').textContent=`BET €${roundStake()}`; return; }
   $('escapeBtn').firstChild.textContent=liveBets().length>1?'ESCAPE ALL':'ESCAPE';
@@ -1124,6 +1134,21 @@ function refreshBet(){ refreshBets(); }
 function stepBet(i,d){ if(inRound) return sfx.denied(); const b=bets[i], was=b.idx; b.idx=Math.max(0,Math.min(BETS.length-1,b.idx+d));
   HAS_AUDIO()?AUDIO.bet(b.idx,BETS.length-1,b.idx!==was):sfx.tap(); refreshBets(); }
 document.querySelectorAll('.bstep').forEach(el=>el.onclick=()=>stepBet(+el.dataset.bet,+el.dataset.d));
+// Tap the amount itself to pick any stake in one go: every step of the ladder, plus MIN, half, double and MAX.
+function openBetPicker(i){
+  if(inRound) return sfx.denied();
+  const b=bets[i]; sfx.card(true); $('modal').classList.add('show');
+  $('mcard').innerHTML=`<h2>${bets[1].on?'BET '+(i+1):'YOUR BET'}</h2>
+    <div class="chips">${BETS.map((v,k)=>`<button class="chip${k===b.idx?' sel':''}" onclick="pickBet(${i},${k})">€${v}</button>`).join('')}</div>
+    <div class="chips quick"><button class="chip" onclick="pickBet(${i},0)">MIN</button><button class="chip" onclick="pickBet(${i},nearBet(BETS[${b.idx}]/2))">½</button><button class="chip" onclick="pickBet(${i},nearBet(BETS[${b.idx}]*2))">2×</button><button class="chip" onclick="pickBet(${i},${BETS.length-1})">MAX</button></div>
+    <p style="margin-top:12px">Balance: <b style="color:#ffd75a">${fmt(balance)}</b></p>
+    <button class="mclose" onclick="closeModal()">CLOSE</button>`;
+}
+// the ladder step closest to an amount (for half and double)
+function nearBet(v){ let best=0; BETS.forEach((x,k)=>{ if(Math.abs(x-v)<Math.abs(BETS[best]-v)) best=k; }); return best; }
+function pickBet(i,k){ const b=bets[i], was=b.idx; b.idx=Math.max(0,Math.min(BETS.length-1,k));
+  HAS_AUDIO()?AUDIO.bet(b.idx,BETS.length-1,true):sfx.tap(); refreshBets(); $('modal').classList.remove('show'); }
+document.querySelectorAll('.bv[data-pick]').forEach(el=>el.onclick=()=>openBetPicker(+el.dataset.pick));
 $('addBet').onclick=()=>{ if(inRound) return sfx.denied(); bets[1].on=true; bets[1].idx=bets[0].idx; sfx.toggle(true); refreshBets(); };
 $('delBet').onclick=()=>{ if(inRound) return sfx.denied(); bets[1].on=false; sfx.toggle(false); refreshBets(); };
 [0,1].forEach(i=>$('take'+i).onclick=()=>{ if(!inRound||pos===0||busy) return sfx.denied(); doEscape(false,i); });
