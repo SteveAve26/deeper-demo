@@ -221,6 +221,11 @@
       winMotif(m, cardAt);
       defBus = 'sfx';
     },
+    /**
+     * One of two bets is taken out while the round goes on. A plain confirm; coins only once what has been
+     * paid out already beats the whole round's stake, so a take at or below the total stake is never celebrated.
+     */
+    take(paid, stake) { if (!ctx) return; play('confirm', { vol: .45, to: 'ui' }); if (paid > stake) { bus.win.gain.setValueAtTime(.5, now()); defBus = 'win'; coinsBurst(8, .5, .05); defBus = 'sfx'; } },
     jackpot() { if (!ctx) return; outcomeUntil = now() + 4; duck(4); bus.win.gain.setValueAtTime(1, now()); for (let k = 0; k < 14; k++) pluck(7 + k, k * .08, .2, .5); for (let r = 0; r < 4; r++)[7, 11, 14, 18, 21].forEach(n => pluck(n, 1.2 + r * .6, .17, 1.8)); coinsBurst(80, 3, .2); },
     /** another player's result in the live feed: barely there, and never more than a few a second */
     feedTick() { if (!ctx || now() - lastFeed < .35 || now() < outcomeUntil) return; lastFeed = now(); play('uiTick', { vol: .06, to: 'ui', rate: rnd(1.2, 1.5) }); },
