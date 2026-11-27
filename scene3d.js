@@ -1127,7 +1127,12 @@ async function init() {
   });
 
   const loader = new GLTFLoader();
-  const [lib, statueBody] = await Promise.all([loader.loadAsync('art/3d/explorer/Moves.glb'), loader.loadAsync('art/3d/explorer/StatueBody.web.glb').catch(() => null)]);
+  // download progress for the loading screen: each file counts by its share of the total size (MB)
+  const SHARE = { 'Moves.glb': .85, 'StatueBody.web.glb': .6, 'Explorer.web.glb': 1.65 }, got = {};
+  const load = url => { const k = url.split('/').pop();
+    const tell = f => { got[k] = f; let s = 0, t = 0; for (const n in SHARE) { s += (got[n] || 0) * SHARE[n]; t += SHARE[n]; } document.dispatchEvent(new CustomEvent('scene3d-progress', { detail: s / t })); };
+    return loader.loadAsync(url, e => { if (e.total) tell(e.loaded / e.total); }).then(g => { tell(1); return g; }); };
+  const [lib, statueBody] = await Promise.all([load('art/3d/explorer/Moves.glb'), load('art/3d/explorer/StatueBody.web.glb').catch(() => null)]);
   if (statueBody) prepareStatue(statueBody, lib.animations.find(c => c.name === 'Sitting_Idle_Loop'));
   for (let i = 0; i < SEGMENTS; i++) segs.push(buildSegment());
   for (const f of flames) f.wall = true;
@@ -1140,7 +1145,7 @@ async function init() {
 
   // The explorer: a realistic-proportioned body, outfit, head, hat and pack assembled by
   // tools/build_explorer.py; his movements come from the animation library, which shares the skeleton.
-  const gltf = await loader.loadAsync('art/3d/explorer/Explorer.web.glb');
+  const gltf = await load('art/3d/explorer/Explorer.web.glb');
   hero = gltf.scene; hero.scale.setScalar(HERO_SCALE);
   hero.traverse(o => {
     if (!o.isMesh) return;
@@ -1201,4 +1206,4 @@ async function init() {
   API.ready = true; window.SCENE3D = API; document.dispatchEvent(new Event('scene3d-ready'));
   tick();
 }
-init().catch(e => console.warn('3D scene unavailable — using the 2D scene', e));
+init().catch(e => { console.warn('3D scene unavailable — using the 2D scene', e); document.dispatchEvent(new Event('scene3d-failed')); });

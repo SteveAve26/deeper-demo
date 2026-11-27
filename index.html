@@ -317,9 +317,52 @@
     .modal{padding:12px}
     .mcard{width:100%;max-height:90%;padding:18px 16px}
   }
+  /* ---------- loading screen: covers the game until the 3D vault is ready, then asks for one tap to enter ---------- */
+  .loader{position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;overflow:hidden;
+    background:radial-gradient(ellipse at 50% 38%,#3a2209 0%,#170d04 46%,#050302 100%);transition:opacity .6s ease,transform .6s ease}
+  .loader.out{opacity:0;transform:scale(1.25);pointer-events:none}
+  .ld-in{position:relative;display:flex;flex-direction:column;align-items:center;gap:14px;padding:24px;width:min(92vw,460px);text-align:center}
+  /* a corridor of doorways, each one lighting up a moment after the one before it: going deeper */
+  .ld-door{position:relative;width:min(46vw,190px);aspect-ratio:3/4;margin-bottom:6px}
+  .ld-door i{position:absolute;left:50%;top:50%;border:3px solid #e2b24a;border-bottom:0;border-radius:10px 10px 0 0;
+    transform:translate(-50%,-50%);opacity:.14;animation:lddeep 2.4s infinite ease-in-out}
+  .ld-door i:nth-child(1){width:100%;height:100%}
+  .ld-door i:nth-child(2){width:76%;height:78%;animation-delay:.3s;top:54%}
+  .ld-door i:nth-child(3){width:55%;height:58%;animation-delay:.6s;top:58%}
+  .ld-door i:nth-child(4){width:37%;height:40%;animation-delay:.9s;top:62%}
+  .ld-door i:nth-child(5){width:22%;height:25%;animation-delay:1.2s;top:65.5%;background:radial-gradient(ellipse at 50% 80%,rgba(255,190,90,.9),rgba(255,140,40,.15) 70%,transparent);border-color:#ffe9a8}
+  @keyframes lddeep{0%,100%{opacity:.14;box-shadow:none}35%{opacity:1;box-shadow:0 0 26px rgba(243,193,75,.55),inset 0 0 18px rgba(243,193,75,.25)}70%{opacity:.14}}
+  .ld-door::after{content:'';position:absolute;left:-30%;right:-30%;bottom:-4px;height:3px;border-radius:3px;background:linear-gradient(90deg,transparent,#e2b24a,transparent)}
+  .ld-logo{font-family:'Arial Black','Segoe UI',sans-serif;font-size:clamp(2.2rem,10vw,3.6rem);letter-spacing:.32em;margin-right:-.32em;color:#ffd75a;
+    text-shadow:0 4px 0 #6a4708,0 0 34px rgba(243,193,75,.55);animation:ldflick 3.1s infinite}
+  @keyframes ldflick{0%,100%{filter:brightness(1)}22%{filter:brightness(1.18)}41%{filter:brightness(.9)}63%{filter:brightness(1.12)}84%{filter:brightness(.95)}}
+  .ld-tag{font-family:'Segoe UI',sans-serif;font-weight:700;font-size:.72rem;letter-spacing:.34em;margin-right:-.34em;color:#bfa97a}
+  .ld-bar{width:100%;height:14px;margin-top:14px;border-radius:99px;background:#150e05;border:2px solid #7a5a1d;box-shadow:0 0 0 2px #2a1c08 inset;overflow:hidden}
+  .ld-bar b{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,#8a6516,#f3c14b 70%,#fff3c4);box-shadow:0 0 16px rgba(243,193,75,.7);transition:width .35s ease}
+  .ld-msg{font-family:'Segoe UI',sans-serif;font-weight:700;font-size:.8rem;letter-spacing:.12em;color:#e3c98f;min-height:1.2em}
+  .ld-enter{margin-top:8px;white-space:nowrap;font-family:'Arial Black','Segoe UI',sans-serif;font-size:clamp(.95rem,4.4vw,1.25rem);letter-spacing:2px;color:#2a1802;cursor:pointer;
+    padding:15px 34px 18px;border-radius:20px;border:3px solid #6a4708;background:linear-gradient(180deg,#ffe066 0%,#f4b52c 55%,#c47f12 100%);
+    box-shadow:0 0 0 2px #fff0b0 inset,0 8px 0 #7a5510,0 16px 26px rgba(0,0,0,.55);animation:ldpop .45s cubic-bezier(.2,1.4,.4,1),breathe 1.7s .45s infinite}
+  .ld-enter:active{transform:translateY(6px);box-shadow:0 0 0 2px #fff0b0 inset,0 2px 0 #7a5510}
+  @keyframes ldpop{from{transform:scale(.6);opacity:0}to{transform:scale(1);opacity:1}}
+  .ld-foot{position:absolute;left:0;right:0;bottom:10px;text-align:center;font-family:'Segoe UI',sans-serif;font-size:.6rem;letter-spacing:.08em;color:#6a5836}
+  .loader.ready .ld-bar,.loader.ready .ld-msg{display:none}
+  @media (orientation:landscape) and (max-height:500px){ .ld-in{gap:8px;padding:10px} .ld-door{width:84px;margin-bottom:0} .ld-logo{font-size:2rem} .ld-bar{margin-top:6px} .ld-enter{padding:10px 26px 13px;font-size:1.05rem;margin-top:2px} }
+  @media (prefers-reduced-motion:reduce){ .ld-door i,.ld-logo,.ld-enter{animation:none} .ld-door i{opacity:.7} .loader{transition:opacity .2s} .loader.out{transform:none} }
 </style>
 </head>
 <body>
+<div class="loader" id="loader">
+  <div class="ld-in">
+    <div class="ld-door" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+    <div class="ld-logo">DEEPER</div>
+    <div class="ld-tag">HOW DEEP WILL YOU GO?</div>
+    <div class="ld-bar" id="ldBar" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><b id="ldFill"></b></div>
+    <div class="ld-msg" id="ldMsg" aria-live="polite">Lighting the torches…</div>
+    <button class="ld-enter" id="ldEnter" hidden>ENTER THE VAULT</button>
+  </div>
+  <div class="ld-foot">DEMO — fun credits only · 18+ · RTP 97%</div>
+</div>
 <div class="frame" id="frame">
   <div class="stage" id="stage">
     <div class="scene" id="scene" style="background-image:url('art/scene-1-entrance.png')"></div>
@@ -877,6 +920,25 @@ function pushFeed(name,m,win,perfect,deathCh,jpWon){
 }
 function botFeed(){if(HAS_AUDIO())AUDIO.feedTick();const name=NAMES[Math.floor(Math.random()*NAMES.length)];if(Math.random()<0.62){const m=1+Math.random()*Math.random()*40;pushFeed(name,m,true,false);}else pushFeed(name,0,false,false,Math.ceil(Math.random()*12));}
 
+//============ LOADING SCREEN ============
+// Up from the first paint. The bar follows the real download of the 3D files (scene3d.js reports it); when the
+// vault is ready, or the 3D scene cannot start and the 2D picture scene takes over, it offers one button.
+// That tap is also the gesture browsers need before sound may play, so the music starts as the vault appears.
+let LOADING=true, ldReady=false, ldShown=0;
+const LD_STEPS=[[0,'Lighting the torches…'],[.3,'Waking the pharaohs…'],[.6,'Sweeping away the sand…'],[.88,'Opening the vault…']];
+function ldSet(p){ p=Math.max(ldShown,Math.min(1,p)); ldShown=p; const pc=Math.round(p*100);
+  $('ldFill').style.width=pc+'%'; $('ldBar').setAttribute('aria-valuenow',pc);
+  let m=LD_STEPS[0][1]; for(const [at,text] of LD_STEPS) if(p>=at) m=text; $('ldMsg').textContent=m+' '+pc+'%'; }
+function ldDone(){ if(ldReady) return; ldReady=true; ldSet(1);
+  setTimeout(()=>{ if(!LOADING) return; $('loader').classList.add('ready'); $('ldEnter').hidden=false; try{$('ldEnter').focus({preventScroll:true});}catch(e){} },350); }
+function ldEnter(){ if(!ldReady||!LOADING) return; LOADING=false; sfx.card(true);
+  $('loader').classList.add('out'); setTimeout(()=>$('loader').remove(),700); }
+document.addEventListener('scene3d-progress',e=>ldSet(e.detail*.96));
+document.addEventListener('scene3d-ready',ldDone);
+document.addEventListener('scene3d-failed',ldDone);
+setTimeout(ldDone,25000);                       // never trap the player behind the loader
+$('ldEnter').onclick=ldEnter;
+
 //============ INPUT ============
 $('deeperBtn').onclick=()=>inRound?goDeeper():enterVault();
 $('escapeBtn').onclick=()=>{if(!$('escapeBtn').classList.contains('dim'))doEscape(false);else sfx.denied();};
@@ -893,6 +955,7 @@ $('sndBtn').onclick=()=>setSound(!soundOn,true);
 {let saved=null;try{saved=localStorage.getItem('deeper.sound');}catch(e){}setSound(saved!=='0',false);}
 $('modal').onclick=e=>{if(e.target===$('modal'))closeModal();};
 document.addEventListener('keydown',e=>{
+  if(LOADING){ if(e.code==='Space'||e.code==='Enter'){ ldEnter(); e.preventDefault(); } return; }
   if($('scrim').classList.contains('show')){if(e.code==='Space'||e.code==='Enter'){closeOverlay();e.preventDefault();}return;}
   if(e.code==='Space'){inRound?goDeeper():enterVault();e.preventDefault();}
   else if(e.code==='Enter'){if(!$('escapeBtn').classList.contains('dim')&&inRound)doEscape(false);else if(inRound)sfx.denied();e.preventDefault();}
