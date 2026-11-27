@@ -451,14 +451,14 @@
     .feed{opacity:.85;background:rgba(18,12,5,.55);border:1px solid rgba(226,178,74,.3);border-radius:8px;box-shadow:none}
     .feed h3{display:none}
     .feed .list{max-height:36px}
-    .fi{height:18px;padding:0 7px;gap:5px;border-bottom:0;animation:feedfade .9s ease}
+    .fi{height:18px;padding:0 7px;gap:5px;border-bottom:0;animation:feedfade .3s ease}
     .fi .n{font-size:.6rem;font-weight:600;color:#cbbd97}
     .fi .r{font-size:.6rem;font-weight:700}
     .r.w{color:#93c993}
     .r.l{color:#c08f80}
   }
-  @media (orientation:portrait) and (max-width:700px){ .feed{top:11px;left:135px;right:auto;width:93px} }
-  @media (orientation:landscape) and (max-height:500px){ .feed{top:13px;left:214px;right:auto;width:150px} }
+  @media (orientation:portrait) and (max-width:700px){ .feed{top:11px;left:110px;right:auto;width:118px} .logo{letter-spacing:3px} .logo small{display:none} }
+  @media (orientation:landscape) and (max-height:500px){ .feed{top:13px;left:184px;right:auto;width:172px} }
 </style>
 </head>
 <body>
@@ -1147,9 +1147,9 @@ document.addEventListener('keydown',e=>{
 setInterval(()=>{if(balance<1&&!inRound){balance=1000;$('bal').textContent=fmt(balance);sfx.notify();toast('Demo credits topped up to €1,000');}},1500);
 setInterval(()=>{jackpot+=Math.random()*0.06;if(!$('scrim').innerHTML.includes('JACKPOT'))$('jp').textContent='🏺 '+fmt(jackpot);},850);
 // live feed: a new result from another player after a random gap of 0.1 to 1.5 seconds
-// on a phone the feed is a small ticker, so it changes far less often there: a new line every 3 to 6 seconds
+// live feed: a new result every 0.1 to 1.2 seconds on every screen size
 const calmFeed=matchMedia('(orientation:portrait) and (max-width:700px), (orientation:landscape) and (max-height:500px)');
-(function nextBot(){ setTimeout(()=>{ botFeed(); nextBot(); }, calmFeed.matches ? 3000+Math.random()*3000 : 100+Math.random()*1400); })();
+(function nextBot(){ setTimeout(()=>{ botFeed(); nextBot(); }, 100+Math.random()*1100); })();
 
 //============ BOOT ============
 (async()=>{initSceneGL();sizeCanvas();await loadHero();await newSeeds();for(let i=0;i<5;i++)botFeed();refreshBet();setIdleUI();requestAnimationFrame(tick);})();
