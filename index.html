@@ -1,0 +1,912 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>DEEPER — Playable Prototype · Vaultic Games</title>
+<style>
+  :root{
+    --gold:#f3c14b; --gold-dim:#caa64a; --gold-dark:#7a5a1d;
+    --green-hi:#8be05a; --green:#4caf36; --green-deep:#2f8a25; --green-edge:#1d5a14;
+    --red:#ff5a3c; --text:#f5ecd8; --muted:#bfa97a;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{background:#070503;font-family:'Arial Black','Segoe UI',sans-serif;color:var(--text);min-height:100vh;
+    display:flex;align-items:center;justify-content:center;overflow:hidden}
+
+  .frame{position:relative;width:min(100vw,1180px);aspect-ratio:16/9;border-radius:12px;overflow:hidden;
+    border:1px solid #3a2c12;box-shadow:0 30px 90px rgba(0,0,0,.7);background:#000;user-select:none}
+
+  /* STAGE — everything that moves with the camera */
+  .stage{position:absolute;inset:0;transform-origin:50% 42%;will-change:transform,filter}
+  .scene{position:absolute;inset:-4%;background-size:cover;background-position:center 32%;
+    filter:saturate(1.1) contrast(1.05)}
+  .scene2{position:absolute;inset:-4%;background-size:cover;background-position:center 32%;
+    filter:saturate(1.1) contrast(1.05);opacity:0;transition:opacity .35s}
+  /* living scene: the painted still drawn through a WebGL warp so the explorer and flames move */
+  #scenegl{position:absolute;left:-4%;top:-4%;width:108%;height:108%;display:none;filter:saturate(1.1) contrast(1.05)}
+  /* real-time 3D scene (scene3d.js). Hidden until it has loaded; the 2D scene is the fallback */
+  #scene3d{position:absolute;inset:0;width:100%;height:100%;display:none}
+  #fx{position:absolute;inset:0;pointer-events:none}
+  .torch{position:absolute;inset:0;pointer-events:none;mix-blend-mode:screen;
+    background:radial-gradient(circle 30% 34% at 50% 40%,rgba(255,170,70,.28),rgba(255,120,40,.06) 55%,transparent 72%)}
+  .vig{position:absolute;inset:0;box-shadow:inset 0 0 160px 40px rgba(0,0,0,.7);pointer-events:none;transition:box-shadow .5s}
+  .vig.danger{box-shadow:inset 0 0 210px 70px rgba(120,22,0,.6),inset 0 0 160px 40px rgba(0,0,0,.82)}
+  .flash{position:absolute;inset:0;background:radial-gradient(circle,#fff,#ffd98a);opacity:0;pointer-events:none}
+  .flash.go{animation:fl .55s ease-out}
+  .torch{animation:flick 1.7s infinite}
+  @keyframes flick{0%,100%{filter:brightness(1)}18%{filter:brightness(1.3)}34%{filter:brightness(.82)}52%{filter:brightness(1.18)}71%{filter:brightness(.9)}86%{filter:brightness(1.22)}}
+  .scene.flip,.scene2.flip{transform:scaleX(-1)}
+  /* doorway pass — dips to dark as the explorer runs through into the next room */
+  .pass{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .13s ease-in;
+    background:radial-gradient(circle at 50% 42%,rgba(0,0,0,.55) 0%,#000 62%)}
+  .pass.on{opacity:1}
+  .pass.fall{opacity:.8;transition:opacity .5s;background:radial-gradient(circle at 50% 42%,rgba(90,14,0,.55) 0%,#000 70%)}
+  .floaty{position:absolute;left:50%;top:44%;transform:translate(-50%,0);z-index:7;pointer-events:none;
+    font-size:2rem;letter-spacing:1px;color:#fff3c4;text-shadow:0 0 22px rgba(243,193,75,.9),0 2px 0 #5a3f0a;animation:floatup .95s ease-out forwards}
+  @keyframes floatup{0%{opacity:0;transform:translate(-50%,14px) scale(.6)}18%{opacity:1;transform:translate(-50%,0) scale(1.15)}100%{opacity:0;transform:translate(-50%,-70px) scale(1)}}
+  .steps{position:absolute;left:50%;top:118px;transform:translateX(-50%);display:flex;gap:7px;z-index:5;opacity:0;transition:opacity .3s}
+  .steps.show{opacity:1}
+  .steps i{width:13px;height:13px;border-radius:50%;background:rgba(10,6,2,.8);border:1.5px solid #5a4418;transition:background .3s,box-shadow .3s,transform .3s}
+  .steps i.on{background:var(--gold);border-color:#ffe9a8;box-shadow:0 0 12px rgba(243,193,75,.8)}
+  .steps i.now{transform:scale(1.35)}
+  @keyframes fl{0%{opacity:.6}100%{opacity:0}}
+
+  /* HERO sprite (optional, see art/hero) — stays in place while the world rushes past */
+  .hero{position:absolute;left:50%;bottom:0;z-index:3;pointer-events:none;background-repeat:no-repeat;display:none;
+    filter:drop-shadow(0 10px 14px rgba(0,0,0,.65))}
+
+  /* HUD (does not move with camera) */
+  .logo{position:absolute;top:16px;left:18px;letter-spacing:6px;color:var(--gold);font-size:1.05rem;text-shadow:0 0 18px rgba(243,193,75,.4);z-index:6}
+  .logo small{display:block;font-family:'Segoe UI';font-size:.54rem;letter-spacing:2px;color:var(--muted);font-weight:400;margin-top:2px}
+  .topright{position:absolute;top:14px;right:16px;display:flex;gap:8px;align-items:center;z-index:6}
+  .pill{background:rgba(14,9,3,.78);border:1.5px solid var(--gold-dark);border-radius:9px;padding:6px 13px;backdrop-filter:blur(3px);text-align:right}
+  .pill .v{color:var(--gold);font-size:.92rem;letter-spacing:1px}
+  .pill .k{font-family:'Segoe UI';font-size:.52rem;letter-spacing:2px;color:var(--muted)}
+  .pill.jp .v{text-shadow:0 0 14px rgba(243,193,75,.6)}
+  .ico{background:rgba(14,9,3,.78);border:1.5px solid #3a2c12;border-radius:8px;width:34px;height:34px;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:.9rem;cursor:pointer}
+  .ico:hover{border-color:var(--gold-dark);color:var(--gold)}
+
+  .plaque{position:absolute;top:20px;left:50%;transform:translateX(-50%);text-align:center;z-index:5;
+    background:linear-gradient(180deg,#241a08,#120c04);padding:8px 44px;
+    clip-path:polygon(18px 0,calc(100% - 18px) 0,100% 50%,calc(100% - 18px) 100%,18px 100%,0 50%);
+    box-shadow:0 0 0 3px var(--gold-dim) inset,0 0 0 5px #3a2a0c inset,0 8px 30px rgba(0,0,0,.7);opacity:0;transition:opacity .3s}
+  .plaque.show{opacity:1}
+  .plaque .x{font-size:2.7rem;letter-spacing:2px;color:var(--gold);text-shadow:0 0 26px rgba(243,193,75,.55),0 2px 0 #5a3f0a;font-variant-numeric:tabular-nums;display:inline-block}
+  .plaque.danger .x{color:var(--red);text-shadow:0 0 28px rgba(255,90,60,.6),0 2px 0 #4a1004}
+  .plaque.punch .x{animation:punch .4s cubic-bezier(.2,1.4,.4,1)}
+  @keyframes punch{0%{transform:scale(1)}35%{transform:scale(1.4);filter:brightness(2)}100%{transform:scale(1)}}
+  .plaque .cap{font-family:'Segoe UI';font-size:.6rem;letter-spacing:3px;color:var(--muted);margin-top:1px}
+
+  .feed{position:absolute;right:16px;top:70px;width:210px;background:rgba(10,6,2,.55);border:1px solid rgba(202,166,74,.3);
+    border-radius:11px;backdrop-filter:blur(4px);overflow:hidden;font-family:'Segoe UI';z-index:5}
+  .feed h3{font-size:.56rem;letter-spacing:3px;color:var(--gold-dim);padding:8px 11px 6px;border-bottom:1px solid rgba(202,166,74,.18)}
+  .feed h3 b{color:#6ee387;animation:blink 1.4s infinite}
+  .feed .list{max-height:150px;overflow:hidden}
+  .fi{display:flex;justify-content:space-between;align-items:center;padding:5px 11px;font-size:.7rem;border-bottom:1px solid rgba(202,166,74,.07);animation:slidein .35s}
+  @keyframes slidein{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+  .fi .n{color:var(--text);font-weight:600;font-size:.72rem}
+  .fi .t{display:block;font-size:.5rem;color:var(--muted);letter-spacing:1px}
+  .fi .r{font-weight:800;text-align:right;font-variant-numeric:tabular-nums;font-size:.72rem}
+  .r.w{color:#6ee387}.r.l{color:var(--red)}
+  .fi .r small{display:block;font-weight:400;font-size:.54rem;color:var(--muted)}
+
+  .winbox{position:absolute;left:18px;bottom:118px;background:linear-gradient(180deg,#1d1406,#0f0a03);
+    border:2.5px solid var(--gold-dim);border-radius:10px;padding:8px 20px;box-shadow:0 0 0 2px #3a2a0c inset,0 10px 30px rgba(0,0,0,.6);
+    z-index:5;opacity:0;transition:opacity .3s}
+  .winbox.show{opacity:1}
+  .winbox .v{color:var(--gold);font-size:1.5rem;letter-spacing:1px;text-shadow:0 0 18px rgba(243,193,75,.45);font-variant-numeric:tabular-nums}
+  .winbox .k{font-family:'Segoe UI';font-size:.56rem;letter-spacing:3px;color:var(--muted);margin-top:1px}
+
+  .hz{position:absolute;bottom:122px;left:50%;transform:translateX(-50%);font-family:'Segoe UI';font-weight:700;
+    font-size:.82rem;letter-spacing:2px;color:#f0e2bb;text-shadow:0 2px 8px #000;z-index:5;text-align:center;width:80%}
+  .hz.danger{color:#ffb09a;animation:blink 1s infinite}
+  @keyframes blink{50%{opacity:.5}}
+
+  .runbar{position:absolute;left:18px;right:18px;bottom:86px;height:24px;display:flex;align-items:center;gap:10px;z-index:5;opacity:0;transition:opacity .3s}
+  .runbar.show{opacity:1}
+  .runbar .cap{font-family:'Segoe UI';font-size:.6rem;letter-spacing:2px;color:var(--muted);white-space:nowrap}
+  .rb{flex:1;height:9px;background:rgba(10,6,2,.85);border:1px solid #3a2c12;border-radius:99px;position:relative}
+  .rb .fill{position:absolute;left:0;top:0;bottom:0;border-radius:99px;background:linear-gradient(90deg,#8a6516,var(--gold));box-shadow:0 0 14px rgba(243,193,75,.5);transition:width .45s,background .4s}
+  .rb .fill.hot{background:linear-gradient(90deg,#b8531a,var(--red));box-shadow:0 0 16px rgba(255,90,60,.6)}
+  .rb .runner{position:absolute;top:-13px;transform:translateX(-50%);font-size:16px;filter:drop-shadow(0 2px 6px rgba(0,0,0,.8));transition:left .45s}
+  .rb .runner.sprint{animation:bob .25s infinite}
+  @keyframes bob{50%{transform:translateX(-50%) translateY(-3px)}}
+
+  .actions{position:absolute;right:18px;bottom:18px;display:flex;gap:12px;z-index:6}
+  .abtn,.gbtn{border-radius:14px;padding:18px 38px;min-width:210px;cursor:pointer;text-align:center;font-family:'Arial Black';font-size:1.4rem;letter-spacing:2px;transition:transform .1s,box-shadow .2s,opacity .2s;border:2px solid}
+  .abtn:active,.gbtn:active{transform:scale(.96)}
+  .abtn{color:#2a1802;background:linear-gradient(180deg,#ffd34d 0%,#e8a82a 55%,#b87a14 100%);border-color:#7a5510;
+    box-shadow:0 0 0 2px #ffe9a8 inset,0 8px 22px rgba(230,170,40,.35),0 5px 0 #7a5510;text-shadow:0 1px 0 rgba(255,255,255,.4)}
+  .abtn.breathe{animation:breathe 1.7s infinite}
+  @keyframes breathe{50%{box-shadow:0 0 0 2px #ffe9a8 inset,0 8px 34px rgba(255,200,60,.6),0 5px 0 #7a5510}}
+  .gbtn{color:#0c2a06;background:linear-gradient(180deg,var(--green-hi) 0%,var(--green) 55%,var(--green-deep) 100%);border-color:var(--green-edge);
+    box-shadow:0 0 0 2px #b9f58a inset,0 8px 22px rgba(60,160,40,.35),0 5px 0 #1d5a14;text-shadow:0 1px 0 rgba(255,255,255,.35)}
+  .gbtn.urge{animation:urge 1s infinite}
+  @keyframes urge{50%{box-shadow:0 0 0 2px #b9f58a inset,0 8px 40px rgba(110,230,80,.75),0 5px 0 #1d5a14;transform:scale(1.04)}}
+  .abtn small,.gbtn small{display:block;font-family:'Segoe UI';font-weight:700;font-size:.74rem;letter-spacing:1.5px;margin-top:3px}
+  .abtn small{color:#4a2e06}.gbtn small{color:#103a08}
+  .abtn.hide,.gbtn.hide{opacity:0;pointer-events:none}
+  .abtn.dim,.gbtn.dim{opacity:.4;pointer-events:none;animation:none}
+
+  .betbox{position:absolute;left:18px;bottom:18px;display:flex;align-items:center;background:linear-gradient(180deg,#1d1406,#0f0a03);
+    border:2.5px solid var(--gold-dim);border-radius:10px;box-shadow:0 0 0 2px #3a2a0c inset;z-index:6}
+  .betbox button{width:42px;height:54px;background:transparent;border:none;color:var(--gold);font-size:1.4rem;cursor:pointer;font-family:'Arial Black'}
+  .betbox button:active{color:#fff}
+  .betbox .bv{padding:0 14px;text-align:center;min-width:78px}
+  .betbox .bv .v{font-size:1.2rem;color:var(--text);letter-spacing:1px;font-variant-numeric:tabular-nums}
+  .betbox .bv .k{font-family:'Segoe UI';font-size:.52rem;letter-spacing:3px;color:var(--muted)}
+  .betbox.dim{opacity:.4;pointer-events:none}
+
+  .chooser{position:absolute;left:50%;bottom:88px;transform:translateX(-50%);display:flex;gap:10px;z-index:6;transition:opacity .3s}
+  .chooser.hide{opacity:0;pointer-events:none}
+  .vc{width:128px;background:linear-gradient(180deg,rgba(26,18,6,.94),rgba(14,9,3,.94));border:2px solid #3a2c12;border-radius:11px;
+    padding:9px;text-align:center;cursor:pointer;backdrop-filter:blur(3px);transition:transform .15s,border-color .15s,box-shadow .15s}
+  .vc:hover{transform:translateY(-2px)}
+  .vc.sel{border-color:var(--gold);box-shadow:0 0 22px rgba(243,193,75,.35);transform:translateY(-4px)}
+  .vc .nm{font-size:.78rem;letter-spacing:2px}
+  .vc .odds{font-family:'Segoe UI';font-size:.56rem;color:var(--muted);margin-top:3px;letter-spacing:.5px}
+  .vc .max{font-family:'Segoe UI';font-size:.66rem;margin-top:4px;color:var(--gold);font-weight:700}
+  .vc.sandstone .nm{color:#e0d2ab}.vc.bronze .nm{color:#f0a85a}.vc.gold .nm{color:var(--gold)}.vc.mythic .nm{color:#c99aff}
+
+  .scrim{position:absolute;inset:0;background:rgba(4,2,0,.55);display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;z-index:10;padding:20px}
+  .scrim.show{display:flex;animation:fadein .3s}
+  @keyframes fadein{from{opacity:0}to{opacity:1}}
+  .banner{background:linear-gradient(180deg,#241a08,#120c04);padding:9px 50px;
+    clip-path:polygon(20px 0,calc(100% - 20px) 0,100% 50%,calc(100% - 20px) 100%,20px 100%,0 50%);
+    box-shadow:0 0 0 3px var(--gold-dim) inset,0 0 0 5px #3a2a0c inset;
+    font-size:1.5rem;letter-spacing:3px;color:var(--gold);text-shadow:0 0 22px rgba(243,193,75,.5);text-align:center;animation:pop .4s}
+  .banner.bad{color:#ff8a70;box-shadow:0 0 0 3px #a85a3a inset,0 0 0 5px #3a1a0c inset}
+  .banner.jp{color:#fff;background:linear-gradient(180deg,#3a2a08,#1a1204);box-shadow:0 0 0 3px var(--gold) inset,0 0 40px rgba(243,193,75,.8);animation:jpglow 1s infinite}
+  @keyframes jpglow{50%{box-shadow:0 0 0 3px #fff inset,0 0 60px rgba(243,193,75,1)}}
+  .hugex{font-size:4.2rem;letter-spacing:2px;color:var(--gold);text-shadow:0 0 40px rgba(243,193,75,.6),0 3px 0 #5a3f0a;font-variant-numeric:tabular-nums;animation:pop .45s}
+  @keyframes pop{0%{transform:scale(.3);opacity:0}70%{transform:scale(1.1)}100%{transform:scale(1)}}
+  .wonbox{background:linear-gradient(180deg,#1d1406,#0f0a03);border:3px solid var(--gold-dim);border-radius:12px;padding:11px 40px;text-align:center;box-shadow:0 0 0 2px #3a2a0c inset}
+  .wonbox .k{font-family:'Segoe UI';font-size:.62rem;letter-spacing:4px;color:var(--muted)}
+  .wonbox .v{font-size:2rem;color:var(--gold);letter-spacing:1px;text-shadow:0 0 22px rgba(243,193,75,.5);margin-top:2px;font-variant-numeric:tabular-nums}
+  .wonbox .v.bad{color:#ff8a70}
+  .revl{font-family:'Segoe UI';font-size:.76rem;color:#e8dcc0;background:rgba(10,6,2,.7);border:1px dashed #6a5226;border-radius:9px;padding:8px 16px;text-align:center;max-width:440px}
+  .revl b{color:var(--gold)}
+  .disc{font-family:'Segoe UI';font-size:.76rem;color:#8adfff;background:rgba(4,16,24,.72);border:1px solid #1d4a5a;border-radius:9px;padding:8px 16px;text-align:center;animation:slidein .5s}
+  .disc b{color:#bdeeff}
+  .cbtns{display:flex;gap:12px;margin-top:2px}
+  .cont{border-radius:11px;padding:12px 34px;cursor:pointer;font-family:'Arial Black';font-size:1rem;letter-spacing:2px;color:#0c2a06;
+    background:linear-gradient(180deg,var(--green-hi),var(--green) 55%,var(--green-deep));border:2px solid var(--green-edge);
+    box-shadow:0 0 0 2px #b9f58a inset,0 5px 0 #1d5a14}
+  .cont:active{transform:scale(.96)}
+  .ghost{border-radius:11px;padding:12px 22px;cursor:pointer;font-family:'Segoe UI';font-weight:700;font-size:.78rem;letter-spacing:2px;color:var(--muted);background:rgba(10,6,2,.6);border:1.5px solid #3a2c12}
+
+  .modal{position:absolute;inset:0;background:rgba(4,2,0,.82);display:none;align-items:center;justify-content:center;z-index:20;padding:24px}
+  .modal.show{display:flex}
+  .mcard{width:min(520px,92%);max-height:84%;overflow:auto;background:linear-gradient(180deg,#16100a,#0b0704);border:2px solid var(--gold-dim);border-radius:14px;padding:22px 24px;font-family:'Segoe UI';box-shadow:0 0 0 2px #3a2a0c inset}
+  .mcard h2{font-family:'Arial Black';letter-spacing:3px;color:var(--gold);font-size:1rem;margin-bottom:12px}
+  .mcard p,.mcard li{font-size:.78rem;color:#d8c9a0;line-height:1.5;margin-bottom:7px}
+  .mcard code{font-family:ui-monospace,monospace;font-size:.68rem;color:#8adfff;word-break:break-all;background:rgba(4,16,24,.6);padding:2px 5px;border-radius:4px}
+  .mrow{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid #2a2010;padding:6px 0;font-size:.74rem}
+  .mrow b{color:var(--gold)}
+  .mclose{margin-top:14px;width:100%;border-radius:10px;padding:11px;cursor:pointer;font-family:'Arial Black';letter-spacing:2px;color:#2a1802;background:linear-gradient(180deg,#ffd34d,#e8a82a);border:2px solid #7a5510}
+  input.seed{width:100%;background:rgba(4,16,24,.5);border:1px solid #3a2c12;border-radius:6px;color:#8adfff;padding:6px 8px;font-family:ui-monospace,monospace;font-size:.72rem;margin-top:4px}
+
+  .toast{position:absolute;bottom:78px;left:50%;transform:translateX(-50%);background:rgba(10,6,2,.9);border:1px solid var(--gold-dark);border-radius:8px;padding:8px 16px;font-family:'Segoe UI';font-size:.74rem;color:var(--gold);z-index:15;opacity:0;transition:opacity .3s;pointer-events:none}
+  .toast.show{opacity:1}
+  .rgline{position:absolute;bottom:2px;left:0;right:0;text-align:center;font-family:'Segoe UI';font-size:.54rem;color:#5a4a2e;z-index:4}
+  /* ---------- "carved stone and gold" skin: chunky panels and buttons that sit with the 3D scene ---------- */
+  :root{--slab:linear-gradient(180deg,#4d3821 0%,#2e2011 55%,#1c1309 100%);--rim:#e2b24a;--rim-dark:#2a1c08;--under:#150e05}
+  .frame{border:2px solid #5a431c}
+  .frame::before,.frame::after{content:'';position:absolute;left:0;right:0;pointer-events:none;z-index:4}
+  .frame::before{top:0;height:120px;background:linear-gradient(180deg,rgba(6,3,1,.72),transparent)}
+  .frame::after{bottom:0;height:170px;background:linear-gradient(0deg,rgba(6,3,1,.82),transparent)}
+  .frame.s3d .vig{box-shadow:inset 0 0 120px 16px rgba(0,0,0,.5)}
+  .frame.s3d .vig.danger{box-shadow:inset 0 0 170px 40px rgba(120,22,0,.45),inset 0 0 120px 16px rgba(0,0,0,.6)}
+  .logo{font-size:1.25rem;text-shadow:0 3px 0 #5a3f0a,0 0 18px rgba(243,193,75,.45)}
+  .pill,.ico,.feed,.winbox,.betbox{background:var(--slab);border:2px solid var(--rim);backdrop-filter:none;
+    box-shadow:0 0 0 2px var(--rim-dark) inset,0 4px 0 var(--under),0 10px 20px rgba(0,0,0,.5)}
+  .pill{border-radius:12px;padding:6px 14px}
+  .pill .v{font-size:1rem;color:#ffd75a;text-shadow:0 2px 0 #5a3f0a}
+  .pill .k{color:#e3c98f;font-weight:700}
+  .ico{border-radius:12px;width:40px;height:40px;color:#f3d79a;transition:transform .1s}
+  .ico:hover{border-color:#ffe9a8;color:#fff}.ico:active{transform:translateY(3px)}
+  .feed{border-radius:14px}
+  .feed h3{color:#f3d79a;background:rgba(0,0,0,.28);font-weight:800}
+  .winbox{border-radius:14px;border-width:3px;padding:8px 22px 9px}
+  .winbox .v{font-size:1.7rem;color:#ffd75a;text-shadow:0 2px 0 #5a3f0a,0 0 18px rgba(243,193,75,.45)}
+  .winbox .k{color:#e3c98f;font-weight:700}
+  .betbox{border-radius:14px;border-width:3px}
+  .betbox button{font-size:1.6rem;color:#ffd75a;text-shadow:0 2px 0 #5a3f0a}
+  .betbox .bv .v{font-size:1.35rem;color:#fff3d0}
+  .betbox .bv .k{color:#e3c98f;font-weight:700}
+
+  .plaque{top:62px;clip-path:none;border-radius:20px;padding:4px 46px 9px;background:var(--slab);border:3px solid var(--rim);
+    box-shadow:0 0 0 3px var(--rim-dark) inset,0 5px 0 var(--under),0 14px 30px rgba(0,0,0,.6)}
+  .plaque::before,.plaque::after{content:'';position:absolute;top:50%;width:11px;height:11px;margin-top:-6px;border-radius:50%;
+    background:radial-gradient(circle at 35% 30%,#fff3c4,#e2b24a 55%,#8a6516);box-shadow:0 2px 0 rgba(0,0,0,.5)}
+  .plaque::before{left:13px}.plaque::after{right:13px}
+  .plaque .x{font-size:3.1rem;color:#ffd75a;text-shadow:0 4px 0 #6a4708,0 0 26px rgba(255,200,70,.55)}
+  .plaque.danger .x{color:#ff7a52;text-shadow:0 4px 0 #5a1505,0 0 28px rgba(255,90,60,.6)}
+  .plaque .cap{color:#f3d79a;font-weight:800;letter-spacing:4px;font-size:.66rem}
+  .steps{top:166px}
+  .steps i{width:17px;height:17px;border:2px solid #7a5a1d;background:#1c1309;box-shadow:0 2px 0 #0c0803}
+  .steps i.on{background:radial-gradient(circle at 35% 30%,#fff3c4,#f3c14b 55%,#a87a18);border-color:#ffe9a8;box-shadow:0 2px 0 #5a3f0a,0 0 12px rgba(243,193,75,.8)}
+  .hz{background:rgba(14,8,2,.62);border:1.5px solid rgba(226,178,74,.4);border-radius:99px;padding:7px 20px;width:max-content;max-width:88%;font-size:.86rem}
+  .hz:empty{display:none}
+  .floaty{font-size:2.5rem;color:#ffe27a;text-shadow:0 4px 0 #6a4708,0 0 24px rgba(243,193,75,.9)}
+
+  .abtn,.gbtn{border-radius:20px;padding:15px 34px 18px;border-width:3px;position:relative;overflow:hidden;font-size:1.55rem;transition:transform .08s,box-shadow .08s,opacity .2s}
+  .abtn::before,.gbtn::before,.cont::before{content:'';position:absolute;left:7px;right:7px;top:5px;height:44%;border-radius:13px 13px 50% 50%/13px 13px 22px 22px;
+    background:linear-gradient(180deg,rgba(255,255,255,.5),rgba(255,255,255,0));pointer-events:none}
+  .abtn{background:linear-gradient(180deg,#ffe066 0%,#f4b52c 55%,#c47f12 100%);border-color:#6a4708;
+    box-shadow:0 0 0 2px #fff0b0 inset,0 8px 0 #7a5510,0 16px 26px rgba(0,0,0,.55)}
+  .gbtn{background:linear-gradient(180deg,#a4f06a 0%,#55bb3a 55%,#2f8a25 100%);border-color:#174a10;
+    box-shadow:0 0 0 2px #c8fa9a inset,0 8px 0 #1d5a14,0 16px 26px rgba(0,0,0,.55)}
+  .abtn:active{transform:translateY(6px);box-shadow:0 0 0 2px #fff0b0 inset,0 2px 0 #7a5510,0 6px 12px rgba(0,0,0,.5)}
+  .gbtn:active{transform:translateY(6px);box-shadow:0 0 0 2px #c8fa9a inset,0 2px 0 #1d5a14,0 6px 12px rgba(0,0,0,.5)}
+  .abtn small,.gbtn small{font-size:.8rem;font-weight:800}
+  @keyframes breathe{50%{box-shadow:0 0 0 2px #fff0b0 inset,0 8px 0 #7a5510,0 16px 26px rgba(0,0,0,.55),0 0 38px rgba(255,205,70,.75)}}
+  @keyframes urge{50%{box-shadow:0 0 0 2px #c8fa9a inset,0 8px 0 #1d5a14,0 16px 26px rgba(0,0,0,.55),0 0 42px rgba(120,235,85,.8);transform:scale(1.04)}}
+
+  .abtn.hide,.gbtn.hide{transition:none}
+  .frame.s3d .scrim{background:radial-gradient(ellipse at 50% 45%,rgba(4,2,0,.3),rgba(4,2,0,.78))}
+  .banner{clip-path:none;border-radius:18px;padding:10px 46px 12px;background:var(--slab);border:3px solid var(--rim);
+    box-shadow:0 0 0 3px var(--rim-dark) inset,0 5px 0 var(--under),0 14px 30px rgba(0,0,0,.6);font-size:1.7rem;color:#ffd75a;text-shadow:0 3px 0 #5a3f0a,0 0 22px rgba(243,193,75,.5)}
+  .banner.bad{color:#ff9a7c;border-color:#c0623c;text-shadow:0 3px 0 #4a1004;box-shadow:0 0 0 3px #3a1a0c inset,0 5px 0 var(--under),0 14px 30px rgba(0,0,0,.6)}
+  .hugex{font-size:4.8rem;color:#ffd75a;text-shadow:0 5px 0 #6a4708,0 0 40px rgba(243,193,75,.7)}
+  .wonbox{background:var(--slab);border:3px solid var(--rim);border-radius:16px;box-shadow:0 0 0 2px var(--rim-dark) inset,0 5px 0 var(--under),0 12px 24px rgba(0,0,0,.5)}
+  .wonbox .k{color:#e3c98f;font-weight:800}
+  .wonbox .v{font-size:2.3rem;color:#ffd75a;text-shadow:0 3px 0 #5a3f0a,0 0 22px rgba(243,193,75,.5)}
+  .wonbox .v.bad{color:#ff9a7c;text-shadow:0 3px 0 #4a1004}
+  .revl{background:rgba(20,13,5,.88);border:1.5px solid rgba(226,178,74,.45);border-radius:12px;font-size:.82rem;padding:9px 18px}
+  .cont{position:relative;overflow:hidden;border-radius:16px;padding:13px 38px 15px;font-size:1.15rem;border-width:3px;border-color:#174a10;
+    background:linear-gradient(180deg,#a4f06a,#55bb3a 55%,#2f8a25);box-shadow:0 0 0 2px #c8fa9a inset,0 6px 0 #1d5a14,0 12px 20px rgba(0,0,0,.5);transition:transform .08s,box-shadow .08s}
+  .cont:active{transform:translateY(4px);box-shadow:0 0 0 2px #c8fa9a inset,0 2px 0 #1d5a14}
+  .ghost{border-radius:16px;padding:13px 22px;background:var(--slab);border:2px solid rgba(226,178,74,.6);color:#f3d79a;box-shadow:0 4px 0 var(--under)}
+  .mcard{background:var(--slab);border:3px solid var(--rim);border-radius:18px;box-shadow:0 0 0 3px var(--rim-dark) inset,0 20px 50px rgba(0,0,0,.7)}
+  .mcard h2{color:#ffd75a;text-shadow:0 2px 0 #5a3f0a;font-size:1.1rem}
+  .mclose{border-radius:14px;box-shadow:0 5px 0 #7a5510}
+  /* narrow frames: drop the multiplier plaque below the top-right pills */
+  @media (max-width:900px){ .plaque{top:64px} .plaque .x{font-size:2.5rem} .steps{top:150px} .feed{top:112px;width:176px} .feed .list{max-height:112px} .abtn,.gbtn{min-width:170px;padding:13px 20px 15px;font-size:1.25rem} }
+  /* while a result card is up, clear the round controls out from under it */
+  .frame.over .actions,.frame.over .winbox,.frame.over .steps,.frame.over .betbox,.frame.over .plaque,.frame.over .hz{opacity:0;pointer-events:none;transition:opacity .2s}
+  .frame.s3d .scrim{background:rgba(4,2,0,.38)}
+
+  /* ---------- small screens ---------- */
+  /* the frame never grows taller than the window; the HUD scales with the frame (--ui is set in sizeCanvas) */
+  body{min-height:100dvh}
+  .frame{width:min(100vw,1180px,calc(100vh*16/9));width:min(100vw,1180px,calc(100dvh*16/9))}
+  .logo,.topright,.plaque,.feed,.winbox,.hz,.steps,.betbox,.actions,.toast,.rgline,.floaty,.scrim>*,.mcard{zoom:var(--ui,1)}
+  /* phone on its side: the scene fills the whole screen instead of a 16:9 box with bars */
+  @media (orientation:landscape) and (max-height:500px){
+    .frame{width:100vw;height:100vh;height:100dvh;aspect-ratio:auto;border:0;border-radius:0}
+    .feed .list{max-height:76px}
+    .hz{bottom:112px;font-size:.74rem}
+    .rgline{display:none}
+  }
+  /* phone upright: full-screen scene, status on top, bet and the two big buttons stacked at the bottom */
+  @media (orientation:portrait) and (max-width:700px){
+    .frame{width:100vw;height:100vh;height:100dvh;aspect-ratio:auto;border:0;border-radius:0}
+    .logo{top:16px;left:12px;font-size:1.1rem;letter-spacing:5px}
+    .topright{top:10px;left:10px;right:10px;flex-wrap:wrap;justify-content:flex-end;gap:8px}
+    .topright::before{content:'';order:1;flex-basis:100%;height:0}
+    .topright .ico{order:0;width:44px;height:44px}
+    .topright .pill{order:2;flex:1;min-width:0;text-align:center;padding:5px 8px}
+    .pill .v{font-size:.95rem;white-space:nowrap}
+    .plaque{top:124px;padding:3px 36px 7px}
+    .plaque .x{font-size:2.4rem}
+    .steps{top:214px}
+    .steps i{width:14px;height:14px}
+    .feed{top:246px;right:10px;width:158px}
+    .feed .list{max-height:76px}
+    .actions{left:10px;right:10px;bottom:34px;gap:10px}
+    .abtn,.gbtn{flex:1;min-width:0;padding:14px 8px 17px;font-size:1.15rem;letter-spacing:1px}
+    .abtn small,.gbtn small{font-size:.68rem;letter-spacing:.5px}
+    .abtn.hide,.gbtn.hide{display:none}
+    .frame.over .feed{opacity:0;transition:opacity .2s}
+    .betbox{left:10px;bottom:134px}
+    .betbox .bv{min-width:62px;padding:0 6px}
+    .winbox{left:auto;right:10px;bottom:134px;padding:6px 14px 7px}
+    .winbox .v{font-size:1.35rem}
+    .hz{bottom:206px;font-size:.76rem;letter-spacing:1px;max-width:94%;border-radius:14px;white-space:normal;width:max-content}
+    .toast{bottom:250px;width:max-content;max-width:92%}
+    .rgline{padding:0 8px;bottom:4px;line-height:1.3}
+    .scrim{padding:14px;gap:10px}
+    .banner{font-size:1.15rem;letter-spacing:2px;padding:9px 18px 11px}
+    .hugex{font-size:3.6rem}
+    .wonbox{padding:9px 28px}
+    .revl{max-width:100%}
+    .cbtns{flex-wrap:wrap;justify-content:center}
+    .cont{font-size:1rem;padding:12px 22px 14px}
+    .modal{padding:12px}
+    .mcard{width:100%;max-height:90%;padding:18px 16px}
+  }
+</style>
+</head>
+<body>
+<div class="frame" id="frame">
+  <div class="stage" id="stage">
+    <div class="scene" id="scene" style="background-image:url('art/scene-1-entrance.png')"></div>
+    <div class="scene2" id="scene2"></div>
+    <canvas id="scenegl"></canvas>
+    <canvas id="scene3d"></canvas>
+    <div class="torch" id="torch"></div>
+    <canvas id="fx"></canvas>
+    <div class="vig" id="vig"></div>
+    <div class="flash" id="flash"></div>
+    <div class="pass" id="pass"></div>
+  </div>
+  <div class="hero" id="hero"></div>
+
+  <div class="logo">DEEPER<small>HOW DEEP WILL YOU GO?</small></div>
+  <div class="topright">
+    <div class="pill jp"><div class="v" id="jp">🏺 €4,318.62</div><div class="k">PHARAOH'S JACKPOT</div></div>
+    <div class="pill"><div class="v" id="bal">€1,000.00</div><div class="k">BALANCE</div></div>
+    <div class="ico" id="pfBtn" title="Provably Fair">🛡️</div>
+    <div class="ico" id="sndBtn" title="Sound">🔊</div>
+    <div class="ico" id="helpBtn" title="How to play">?</div>
+  </div>
+
+  <div class="plaque" id="plaque"><div class="x" id="mult">1.00x</div><div class="cap" id="plaqueCap">ROOM 0</div></div>
+  <div class="feed"><h3>LIVE EXPEDITIONS <b>●</b></h3><div class="list" id="feedList"></div></div>
+  <div class="winbox" id="winbox"><div class="v" id="pwin">€0.00</div><div class="k">YOUR TREASURE</div></div>
+  <div class="hz" id="hz"></div>
+  <div class="steps" id="steps"></div>
+
+  <div class="betbox" id="betbox">
+    <button id="betMinus">−</button>
+    <div class="bv"><div class="v" id="betVal">€10</div><div class="k">BET</div></div>
+    <button id="betPlus">+</button>
+  </div>
+
+  <div class="actions">
+    <div class="gbtn" id="escapeBtn">ESCAPE<small id="escapeSub">TAKE THE TREASURE</small></div>
+    <div class="abtn breathe" id="deeperBtn">PLAY<small id="deeperSub">BET €10</small></div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+  <div class="scrim" id="scrim"></div>
+  <div class="modal" id="modal"><div class="mcard" id="mcard"></div></div>
+  <div class="rgline">DEMO — fun credits only · Provably Fair · 18+ · Cosmetics never affect odds · RTP 97%</div>
+</div>
+
+<script src="audio.js"></script>
+<script type="importmap">{"imports":{"three":"./vendor/three/three.module.min.js"}}</script>
+<script type="module" src="scene3d.js"></script>
+<script>
+// true once the 3D scene (scene3d.js) has loaded and taken over from the 2D picture scene
+const S3D = () => !!(window.SCENE3D && window.SCENE3D.ready);
+document.addEventListener('scene3d-ready',()=>document.getElementById('frame').classList.add('s3d'));
+//============ CONFIG (locked math — unchanged & verified) ============
+const RTP = 0.97;
+// ONE vault, no level choice. It feels endless: there is no "last room" on screen.
+// The only stop is the 10,000x max-win cap — room 46 pays 8,939.94x and room 47 would pay 10,902x,
+// so a player who survives room 46 (about 1 round in 9,216) is auto-escaped there.
+const VAULTS = [
+  {name:'THE VAULT', p:0.82, N:46, key:'vault'},
+];
+const HEAT_ROOMS = 20;                       // rooms over which the atmosphere ramps up (visual only — odds never change)
+const heat = () => inRound ? Math.min(1, pos/HEAT_ROOMS) : 0;
+const SCENES = {entrance:'art/scene-1-entrance.png', run:'art/scene-2-run.png', unstable:'art/scene-3-unstable.png', collapse:'art/scene-4-collapse.png'};
+
+let balance=1000, jackpot=4318.62, betIdx=3, vaultIdx=0;
+let inRound=false, pos=0, collapseAt=0, busy=false, turbo=false, soundOn=true;
+let serverSeed='', serverHash='', clientSeed='', nonce=0, lastReveal=null;
+
+const $ = id => document.getElementById(id);
+const fmt = n => '€'+n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const mul = n => RTP / Math.pow(VAULTS[vaultIdx].p, n);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const lerp=(a,b,t)=>a+(b-a)*t;
+
+//============ HERO SPRITE (optional) ============
+// Put hero.png + hero.json in art/hero/ (made by tools/render_sprites.py) and the explorer animates:
+// idle while waiting, run between rooms, fall on a collapse, cheer on an escape.
+// With no art/hero folder the game uses the painted stills exactly as before.
+// To try the placeholder test sheet, open  play.html?hero=art/hero-test
+const HERO={ready:false,cfg:null,anim:'',t0:0,k:1,dir:new URLSearchParams(location.search).get('hero')||'art/hero'};
+async function loadHero(){
+  if(!new URLSearchParams(location.search).get('hero')) return;   // sprite hero is opt-in (?hero=folder)
+  try{
+    const r=await fetch(HERO.dir+'/hero.json',{cache:'no-store'}); if(!r.ok) return;
+    const cfg=await r.json(), img=new Image();
+    await new Promise((ok,no)=>{img.onload=ok;img.onerror=no;img.src=HERO.dir+'/'+cfg.image;});
+    HERO.cfg=cfg; HERO.sheetW=img.naturalWidth; HERO.sheetH=img.naturalHeight;
+    $('hero').style.backgroundImage=`url('${HERO.dir}/${cfg.image}')`; $('hero').style.display='block';
+    // hero-free backgrounds, if the pack supplies them (the stock stills have the explorer painted in)
+    if(cfg.scenes) for(const k in cfg.scenes) SCENES[k]=HERO.dir+'/'+cfg.scenes[k];
+    HERO.ready=true; layoutHero(); setHero('idle');
+  }catch(e){ /* no hero pack — painted stills only */ }
+}
+function layoutHero(){
+  if(!HERO.ready) return;
+  const c=HERO.cfg, hh=CH*(c.height||0.62), ww=hh*c.frameW/c.frameH, el=$('hero');
+  HERO.k=hh/c.frameH;
+  el.style.width=ww+'px'; el.style.height=hh+'px';
+  el.style.marginLeft=(-ww/2+(c.offsetX||0)*CW)+'px'; el.style.bottom=((c.bottom||0.03)*CH)+'px';
+  el.style.backgroundSize=`${HERO.sheetW*HERO.k}px ${HERO.sheetH*HERO.k}px`;
+}
+function setHero(a){ if(!HERO.ready||!HERO.cfg.anims[a]||HERO.anim===a) return; HERO.anim=a; HERO.t0=performance.now(); }
+function drawHero(){
+  if(!HERO.ready) return;
+  const c=HERO.cfg, a=c.anims[HERO.anim]; if(!a) return;
+  let f=Math.floor((performance.now()-HERO.t0)/1000*(a.fps||c.fps||12));
+  f = a.loop===false ? Math.min(f,a.frames-1) : f%a.frames;
+  $('hero').style.backgroundPosition=`${-f*c.frameW*HERO.k}px ${-a.row*c.frameH*HERO.k}px`;
+}
+
+//============ PROVABLY FAIR (real HMAC-SHA256 — unchanged) ============
+async function sha256hex(s){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');}
+async function hmac(key,msg){const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(key),{name:'HMAC',hash:'SHA-256'},false,['sign']);const s=await crypto.subtle.sign('HMAC',k,new TextEncoder().encode(msg));return [...new Uint8Array(s)].map(x=>x.toString(16).padStart(2,'0')).join('');}
+function randHex(n){const a=new Uint8Array(n);crypto.getRandomValues(a);return [...a].map(b=>b.toString(16).padStart(2,'0')).join('');}
+async function newSeeds(){serverSeed=randHex(32);serverHash=await sha256hex(serverSeed);if(!clientSeed)clientSeed=randHex(8);}
+async function drawCollapse(){const v=VAULTS[vaultIdx];for(let k=1;k<=v.N;k++){const h=await hmac(serverSeed,`${clientSeed}:${nonce}:${k}`);const u=parseInt(h.slice(0,8),16)/0x100000000;if(u>=v.p)return k;}return v.N+1;}
+
+//============ LIVING SCENE (WebGL) ============
+// In the two in-round scenes the explorer is a separate layer (cut out of the painting by
+// tools/cut_hero.py), so on GO DEEPER he really runs away from the camera into the corridor:
+// he moves up toward the vanishing point and shrinks, legs striding, then the next room begins
+// with him back in front. In the entrance and collapse scenes he is still part of the painting
+// and only breathes. Coordinates are image fractions (0..1, origin top-left).
+//   box  = where the cut-out explorer stands [x, y, w, h]      tgt = where his feet end up + final scale
+//   hero = painted-in explorer to breathe [cx, cy, rx, ry]     fl  = flames [x, y, radius]
+const SCENE_META={
+  'art/scene-1-entrance.png':{hero:[.480,.63,.13,.43], fl:[[.587,.20,.055]]},
+  'art/scene-2-run.png':     {fl:[[.205,.17,.045],[.800,.17,.045]],
+     cut:{bg:'art/cut/scene-2-run-bg.png', hero:'art/cut/scene-2-run-hero.png', box:[.4329,.4049,.1687,.5951], tgt:[.500,.640,.36]}},
+  'art/scene-3-unstable.png':{fl:[[.250,.38,.045]],
+     cut:{bg:'art/cut/scene-3-unstable-bg.png', hero:'art/cut/scene-3-unstable-hero.png', box:[.4553,.4488,.1524,.5512], tgt:[.505,.660,.38]}},
+  'art/scene-4-collapse.png':{hero:[.490,.69,.095,.33], fl:[[.215,.30,.05],[.700,.25,.05]]},
+};
+const GLS={ok:false,cache:{},A:null,B:null,mix:0,fadeT0:0,run:0,dep:0,depT0:0,depDur:0};
+const SCENE_VS='attribute vec2 a;varying vec2 v;void main(){v=vec2(a.x*.5+.5,.5-a.y*.5);gl_Position=vec4(a,0.,1.);}';
+const SCENE_FS=`precision mediump float;
+varying vec2 v; uniform float mixv,t,run,dep,flip;
+uniform sampler2D bgA,bgB,heA,heB; uniform vec2 visA,visB;
+uniform vec4 hA,hB,boxA,boxB; uniform vec3 tgtA,tgtB,fA0,fA1,fB0,fB1; uniform float cutA,cutB;
+vec2 flame(vec2 p,vec3 f){
+  float m=1.0-smoothstep(0.25,1.0,length(p-f.xy)/f.z);
+  return m*vec2(sin(t*11.0+p.y*85.0)*0.11, sin(t*7.3+p.x*60.0)*0.07)*f.z;
+}
+vec2 breathe(vec2 p,vec4 h){                         // painted-in explorer: gentle breathing only
+  vec2 d=(p-h.xy)/h.zw; float m=1.0-smoothstep(0.45,1.0,length(d));
+  return vec2(0.0, m*(1.0-smoothstep(0.05,0.75,d.y))*sin(t*1.7)*0.014*h.w);
+}
+vec3 layer(sampler2D bg,sampler2D he,vec2 p,vec4 h,vec4 box,vec3 tgt,float cut,vec3 f0,vec3 f1){
+  vec3 c=texture2D(bg,p+flame(p,f0)+flame(p,f1)+breathe(p,h)).rgb;
+  if(cut<0.5) return c;
+  float s=sin(t*15.0);
+  float sc=mix(1.0,tgt.z,dep);
+  vec2 feet0=vec2(box.x+box.z*0.5,box.y+box.w);
+  vec2 feet=mix(feet0,tgt.xy,dep);
+  feet.y-=run*abs(s)*0.045*box.w*sc;                  // he bounces on every step
+  vec2 hu=((p-feet)/sc+feet0-box.xy)/box.zw;          // this pixel, in the cut-out's own 0..1 space
+  float leg=smoothstep(0.55,0.95,hu.y);
+  float side=clamp((hu.x-0.5)*5.0,-1.0,1.0);
+  hu.y+=run*leg*side*s*0.05;                          // legs alternate
+  hu.x+=run*(1.0-leg)*sin(t*7.5)*0.022;               // shoulders sway
+  hu.y+=(1.0-run)*(1.0-leg)*sin(t*1.7)*0.006;         // breathing while he waits
+  if(hu.x<0.0||hu.x>1.0||hu.y<0.0||hu.y>1.0) return c;
+  // soft shadow under his feet so he sits on the floor
+  vec4 k=texture2D(he,hu);
+  float a=k.a*mix(1.0,smoothstep(1.0,0.86,hu.y),smoothstep(0.0,0.25,dep));   // his feet are cropped in the art: fade them once he has left the edge
+  return mix(c,k.rgb*mix(1.0,0.60,dep),a);            // he darkens as he goes deeper
+}
+vec2 fit(vec2 s,vec2 vis){ return vec2((1.0-vis.x)*0.5+vis.x*s.x,(1.0-vis.y)*0.32+vis.y*s.y); }
+void main(){
+  vec2 s=v; if(flip>0.5) s.x=1.0-s.x;
+  vec3 a=layer(bgA,heA,fit(s,visA),hA,boxA,tgtA,cutA,fA0,fA1);
+  vec3 b=layer(bgB,heB,fit(s,visB),hB,boxB,tgtB,cutB,fB0,fB1);
+  gl_FragColor=vec4(mix(a,b,mixv),1.0);
+}`;
+const GL_UNIFORMS=['mixv','t','run','dep','flip','bgA','bgB','heA','heB','visA','visB','hA','hB','boxA','boxB','tgtA','tgtB','fA0','fA1','fB0','fB1','cutA','cutB'];
+function initSceneGL(){
+  try{
+    const c=$('scenegl'), gl=c.getContext('webgl',{antialias:false}); if(!gl) return;
+    const sh=(type,src)=>{const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);
+      if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s;};
+    const pr=gl.createProgram(); gl.attachShader(pr,sh(gl.VERTEX_SHADER,SCENE_VS)); gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,SCENE_FS)); gl.linkProgram(pr);
+    if(!gl.getProgramParameter(pr,gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(pr));
+    gl.useProgram(pr);
+    gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
+    const loc=gl.getAttribLocation(pr,'a'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc,2,gl.FLOAT,false,0,0);
+    GLS.gl=gl; GLS.u={}; for(const nm of GL_UNIFORMS) GLS.u[nm]=gl.getUniformLocation(pr,nm);
+    GLS.ok=true; c.style.display='block'; $('scene').style.display='none'; $('scene2').style.display='none';
+  }catch(e){ console.warn('living scene off — using still images',e); }
+}
+function glResize(){ if(!GLS.ok) return; const c=$('scenegl'),k=Math.min(devicePixelRatio||1,1.5);
+  c.width=Math.max(2,Math.round(CW*1.08*k)); c.height=Math.max(2,Math.round(CH*1.08*k)); GLS.gl.viewport(0,0,c.width,c.height); }
+function glImage(url){ return new Promise((ok,no)=>{ const img=new Image(); img.onerror=no; img.onload=()=>{
+    const gl=GLS.gl, tex=gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D,tex);
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,img);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+    ok({tex,aspect:img.naturalWidth/img.naturalHeight}); }; img.src=url; }); }
+function glScene(url){
+  if(GLS.cache[url]) return GLS.cache[url];
+  const m=SCENE_META[url]||{}, none=[.5,.7,.0001,.0001];
+  const plain=()=>glImage(url).then(b=>({bg:b.tex,he:b.tex,aspect:b.aspect,cut:0,hero:m.hero||none,box:[0,0,1,1],tgt:[.5,.5,1],fl:m.fl||[]}));
+  // a sprite hero pack (art/hero) brings its own explorer, so keep the cut-out layer out of the way
+  return GLS.cache[url] = (m.cut && !HERO.ready)
+    ? Promise.all([glImage(m.cut.bg),glImage(m.cut.hero)]).then(([b,k])=>({bg:b.tex,he:k.tex,aspect:b.aspect,cut:1,hero:none,box:m.cut.box,tgt:m.cut.tgt,fl:m.fl||[]})).catch(plain)
+    : plain();
+}
+function glSetScene(url,fade){
+  glScene(url).then(T=>{ if(!GLS.A||!fade){GLS.A=GLS.B=T;GLS.mix=0;} else {GLS.B=T;GLS.fadeT0=performance.now();} }).catch(()=>{});
+}
+// the explorer's trip into the corridor: 0 = in front of the camera, 1 = deep in the room
+function heroRunDeeper(ms){ GLS.depT0=performance.now(); GLS.depDur=ms; }
+function heroHome(){ GLS.depDur=0; GLS.dep=0; }
+function drawSceneGL(){
+  if(!GLS.ok||!GLS.A) return;
+  const gl=GLS.gl,u=GLS.u,A=GLS.A,B=GLS.B,now=performance.now();
+  if(B!==A){ GLS.mix=Math.min(1,(now-GLS.fadeT0)/340); if(GLS.mix>=1){GLS.A=B;GLS.mix=0;} }
+  if(GLS.depDur){ const k=Math.min(1,(now-GLS.depT0)/GLS.depDur); GLS.dep=k*k*(3-2*k)*0.35+k*0.65; }   // mostly steady pace, soft start and finish
+  GLS.run=lerp(GLS.run,running?1:0,.22);
+  const box=CW/CH, vis=T=>T.aspect>box?[box/T.aspect,1]:[1,T.aspect/box], fl=(T,i)=>T.fl[i]||[-9,-9,.001];
+  [[A.bg,'bgA'],[B.bg,'bgB'],[A.he,'heA'],[B.he,'heB']].forEach(([tex,nm],i)=>{ gl.activeTexture(gl.TEXTURE0+i); gl.bindTexture(gl.TEXTURE_2D,tex); gl.uniform1i(u[nm],i); });
+  gl.uniform1f(u.mixv,GLS.mix); gl.uniform1f(u.t,(now/1000)%1000); gl.uniform1f(u.run,GLS.run); gl.uniform1f(u.dep,GLS.dep);
+  gl.uniform1f(u.flip,$('scene').classList.contains('flip')?1:0);
+  gl.uniform2fv(u.visA,vis(A)); gl.uniform2fv(u.visB,vis(B)); gl.uniform4fv(u.hA,A.hero); gl.uniform4fv(u.hB,B.hero);
+  gl.uniform4fv(u.boxA,A.box); gl.uniform4fv(u.boxB,B.box); gl.uniform3fv(u.tgtA,A.tgt); gl.uniform3fv(u.tgtB,B.tgt);
+  gl.uniform1f(u.cutA,A.cut); gl.uniform1f(u.cutB,B.cut);
+  gl.uniform3fv(u.fA0,fl(A,0)); gl.uniform3fv(u.fA1,fl(A,1)); gl.uniform3fv(u.fB0,fl(B,0)); gl.uniform3fv(u.fB1,fl(B,1));
+  gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
+}
+
+//============ SOUND ============
+let actx;
+function beep(f,d,t='sine',v=.2,slide=null){if(!soundOn)return;if(!actx)actx=new(window.AudioContext||window.webkitAudioContext)();const o=actx.createOscillator(),g=actx.createGain();o.type=t;o.frequency.value=f;if(slide)o.frequency.exponentialRampToValueAtTime(slide,actx.currentTime+d);g.gain.setValueAtTime(v,actx.currentTime);g.gain.exponentialRampToValueAtTime(.001,actx.currentTime+d);o.connect(g).connect(actx.destination);o.start();o.stop(actx.currentTime+d);}
+function noise(d,v=.3){if(!soundOn)return;if(!actx)actx=new(window.AudioContext||window.webkitAudioContext)();const n=actx.sampleRate*d,buf=actx.createBuffer(1,n,actx.sampleRate),dt=buf.getChannelData(0);for(let i=0;i<n;i++)dt[i]=(Math.random()*2-1)*(1-i/n);const s=actx.createBufferSource();s.buffer=buf;const g=actx.createGain();g.gain.setValueAtTime(v,actx.currentTime);g.gain.exponentialRampToValueAtTime(.001,actx.currentTime+d);const f=actx.createBiquadFilter();f.type='lowpass';f.frequency.value=600;s.connect(f).connect(g).connect(actx.destination);s.start();}
+// Sound lives in audio.js (window.AUDIO). If that file is missing, the old beeps below still work.
+const HAS_AUDIO = () => !!window.AUDIO;
+const sfx={
+  tap:()=>HAS_AUDIO()?AUDIO.tap():beep(660,.06,'square',.1),
+  step:()=>HAS_AUDIO()?AUDIO.step():beep(180,.07,'sine',.12,90),
+  deeper:()=>HAS_AUDIO()?AUDIO.deeperPress():beep(660,.06,'square',.1),
+  advance:()=>HAS_AUDIO()?AUDIO.roomCleared(pos):beep(440,.13,'triangle',.18,760),
+  enter:()=>HAS_AUDIO()?AUDIO.roundStart():beep(300,.2,'sawtooth',.16,460),
+  // the win sound is chosen from what is actually paid against the stake (see audio.js)
+  escape:()=>{ if(HAS_AUDIO()) return AUDIO.escape(BETS[betIdx]*mul(pos),BETS[betIdx],S3D()?.95:0); beep(523,.12,'triangle',.2);setTimeout(()=>beep(659,.12,'triangle',.2),90);setTimeout(()=>beep(784,.22,'triangle',.22),180);},
+  perfect:()=>{ if(HAS_AUDIO()) return AUDIO.escape(BETS[betIdx]*mul(pos),BETS[betIdx],S3D()?.95:0); [659,784,988,1319].forEach((f,i)=>setTimeout(()=>beep(f,.12,'triangle',.23),i*80));},
+  collapse:()=>{ if(HAS_AUDIO()) return AUDIO.collapse(S3D()?1.75:.56); noise(.7,.45);beep(120,.6,'sawtooth',.28,38);},
+  denied:()=>HAS_AUDIO()?AUDIO.denied():beep(180,.09,'square',.08),
+  card:(open)=>HAS_AUDIO()?AUDIO.card(open):beep(open?520:390,.06,'triangle',.1),
+  notify:()=>HAS_AUDIO()?AUDIO.notify():beep(880,.05,'sine',.08),
+  toggle:(on)=>HAS_AUDIO()?AUDIO.toggle(on):beep(on?760:520,.05,'square',.08),
+  dismiss:()=>HAS_AUDIO()?AUDIO.dismiss():beep(660,.06,'square',.1),
+  jackpot:()=>{ if(HAS_AUDIO()) return AUDIO.jackpot(); [523,659,784,988,1319,1568,2093].forEach((f,i)=>setTimeout(()=>beep(f,.4,'triangle',.22),i*90));},
+};
+
+//============ PARTICLE + CAMERA ENGINE ============
+const cv=$('fx'), ctx=cv.getContext('2d');
+let CW=0,CH=0;
+// --ui scales the whole HUD with the frame: 1 at the width it was drawn for (820px on its side, 375px upright), smaller below that
+function sizeCanvas(){const r=$('frame').getBoundingClientRect();CW=cv.width=r.width;CH=cv.height=r.height;
+  const upright=matchMedia('(orientation:portrait) and (max-width:700px)').matches;
+  $('frame').style.setProperty('--ui',Math.max(.6,Math.min(1,r.width/(upright?375:820))).toFixed(3));
+  layoutHero();glResize();}
+addEventListener('resize',sizeCanvas);
+
+let particles=[];
+function P(o){particles.push(Object.assign({x:0,y:0,vx:0,vy:0,g:0,life:1,max:1,size:2,rot:0,vrot:0,type:'dust',hue:30,alpha:1,drag:1},o));}
+// torch anchor points (fractions of canvas) — match the art's wall torches
+const TORCHES=[[.13,.36],[.87,.36]];
+
+function spawnEmber(){const t=TORCHES[Math.random()<.5?0:1];P({type:'ember',x:CW*(t[0]+(Math.random()-.5)*.04),y:CH*(t[1]+(Math.random()-.5)*.05),vx:(Math.random()-.5)*.3,vy:-(.4+Math.random()*.7),g:-0.006,size:1+Math.random()*2,max:50+Math.random()*40,life:50+Math.random()*40,hue:25+Math.random()*20});}
+function spawnDust(){P({type:'dust',x:Math.random()*CW,y:Math.random()*CH*.9,vx:(Math.random()-.5)*.15,vy:.08+Math.random()*.12,size:.6+Math.random()*1.4,max:120,life:120,alpha:.25+Math.random()*.25});}
+function spawnGlint(){P({type:'glint',x:CW*(.2+Math.random()*.6),y:CH*(.55+Math.random()*.3),vy:0,size:1+Math.random()*1.5,max:22,life:22,hue:45});}
+function spawnStreak(){const cx=CW*.5,cy=CH*.4,a=Math.random()*Math.PI*2,r=20+Math.random()*40;P({type:'streak',x:cx+Math.cos(a)*r,y:cy+Math.sin(a)*r,vx:Math.cos(a)*(6+Math.random()*9),vy:Math.sin(a)*(6+Math.random()*9),size:1+Math.random()*1.5,max:14,life:14,alpha:.5});}
+function spawnDebris(n){for(let i=0;i<n;i++)P({type:'rock',x:Math.random()*CW,y:-10,vx:(Math.random()-.5)*1.2,vy:1+Math.random()*2,g:.18,size:2+Math.random()*4,rot:Math.random()*6,vrot:(Math.random()-.5)*.3,max:200,life:200});}
+function spawnCollapse(){for(let i=0;i<46;i++)P({type:'rock',x:Math.random()*CW,y:-20-Math.random()*120,vx:(Math.random()-.5)*3,vy:3+Math.random()*5,g:.32,size:3+Math.random()*9,rot:Math.random()*6,vrot:(Math.random()-.5)*.5,max:120,life:120});
+  for(let i=0;i<10;i++)P({type:'cloud',x:Math.random()*CW,y:CH*(.3+Math.random()*.5),vx:(Math.random()-.5)*.6,vy:-.2-Math.random()*.4,size:40+Math.random()*70,max:70,life:70,alpha:.5});}
+function spawnCoins(count){const n=Math.min(140,count);for(let i=0;i<n;i++)P({type:'coin',x:CW*.5+(Math.random()-.5)*80,y:CH*.78,vx:(Math.random()-.5)*7,vy:-(5+Math.random()*8),g:.28,size:3+Math.random()*4,rot:Math.random()*6,vrot:(Math.random()-.5)*.4,max:90,life:90,hue:45});}
+
+// camera state
+let camZoom=1.03, camZoomT=1.03, camBlur=0, camBlurT=0, baseShake=0, hitShake=0;
+let running=false, bobPh=0, bobAmp=0;
+const wait = ms => new Promise(r=>setTimeout(r,ms));
+function tick(){
+  // ambient spawns (2D scene only — the 3D scene has its own torches)
+  if(S3D()){ /* nothing */ } else if(inRound){
+    if(Math.random()<.5) spawnEmber();
+    if(Math.random()<.3) spawnDust();
+    const f=heat();
+    if(f>=0.45 && Math.random()<f*.9) spawnDebris(1);     // falling rock when unstable
+  } else { if(Math.random()<.25) spawnEmber(); if(Math.random()<.15) spawnDust(); }
+
+  ctx.clearRect(0,0,CW,CH);
+  for(let i=particles.length-1;i>=0;i--){
+    const p=particles[i];
+    p.vy+=p.g; p.vx*=p.drag; p.x+=p.vx; p.y+=p.vy; p.rot+=p.vrot; p.life--;
+    const k=p.life/p.max;
+    if(p.life<=0||p.y>CH+40){particles.splice(i,1);continue;}
+    ctx.save();
+    if(p.type==='ember'){ctx.globalCompositeOperation='lighter';ctx.globalAlpha=clamp(k,0,1);ctx.fillStyle=`hsl(${p.hue},100%,${55+k*15}%)`;ctx.beginPath();ctx.arc(p.x,p.y,p.size,0,7);ctx.fill();}
+    else if(p.type==='dust'){ctx.globalAlpha=p.alpha*k;ctx.fillStyle='#cbb88a';ctx.beginPath();ctx.arc(p.x,p.y,p.size,0,7);ctx.fill();}
+    else if(p.type==='glint'){ctx.globalCompositeOperation='lighter';ctx.globalAlpha=Math.sin(k*Math.PI);ctx.fillStyle=`hsl(${p.hue},100%,75%)`;ctx.beginPath();ctx.arc(p.x,p.y,p.size,0,7);ctx.fill();ctx.fillRect(p.x-p.size*3,p.y-.4,p.size*6,.8);ctx.fillRect(p.x-.4,p.y-p.size*3,.8,p.size*6);}
+    else if(p.type==='streak'){ctx.globalCompositeOperation='lighter';ctx.globalAlpha=p.alpha*k;ctx.strokeStyle='#ffe6b0';ctx.lineWidth=p.size;ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(p.x-p.vx*1.5,p.y-p.vy*1.5);ctx.stroke();}
+    else if(p.type==='rock'){ctx.globalAlpha=clamp(k*1.5,0,1);ctx.translate(p.x,p.y);ctx.rotate(p.rot);ctx.fillStyle='#3a2c1c';ctx.strokeStyle='#23190f';ctx.lineWidth=1;ctx.fillRect(-p.size,-p.size*.8,p.size*2,p.size*1.6);ctx.strokeRect(-p.size,-p.size*.8,p.size*2,p.size*1.6);}
+    else if(p.type==='cloud'){ctx.globalAlpha=p.alpha*k*.7;ctx.fillStyle='#6a5238';ctx.beginPath();ctx.arc(p.x,p.y,p.size*(1.3-k*.4),0,7);ctx.fill();}
+    else if(p.type==='coin'){ctx.globalCompositeOperation='lighter';ctx.globalAlpha=clamp(k*1.4,0,1);ctx.translate(p.x,p.y);ctx.rotate(p.rot);ctx.fillStyle=`hsl(${p.hue},90%,60%)`;ctx.beginPath();ctx.ellipse(0,0,p.size,p.size*Math.abs(Math.cos(p.rot))+1,0,0,7);ctx.fill();ctx.globalAlpha*=.7;ctx.fillStyle='#fff6cf';ctx.fillRect(-p.size*.3,-p.size*.6,p.size*.3,p.size*1.2);}
+    ctx.restore();
+  }
+
+  drawSceneGL(); drawHero();
+  // camera transform
+  camZoom=lerp(camZoom,camZoomT,running?.07:.14); camBlur=lerp(camBlur,camBlurT,.18);
+  hitShake*=0.88;
+  const sh=baseShake+hitShake;
+  const sx=(Math.random()*2-1)*sh, sy=(Math.random()*2-1)*sh;
+  // running: footstep bob + shoulder sway; standing: slow breathing drift
+  if(running){bobPh+=0.42; bobAmp=lerp(bobAmp,1,.25);} else bobAmp=lerp(bobAmp,0,.2);
+  const by=Math.abs(Math.sin(bobPh))*-3*bobAmp, sway=Math.sin(bobPh)*0.15*bobAmp;
+  const breath=Math.sin(performance.now()/1500)*0.005;
+  $('stage').style.transform = S3D() ? `translate(${sx}px,${sy}px)` : `scale(${camZoom+breath}) translate(${sx}px,${sy+by}px) rotate(${sway}deg)`;
+  $('stage').style.filter = (!S3D()&&camBlur>.05)?`blur(${camBlur}px)`:'none';
+  requestAnimationFrame(tick);
+}
+
+//============ SCENE / UI ============
+function tierScene(){ if(!inRound) return SCENES.entrance; return (heat()>=0.4)?SCENES.unstable:SCENES.run; }
+let curScene='';
+function setScene(url,fade){
+  if(url===curScene) return; curScene=url;
+  if(GLS.ok){ glSetScene(url,fade); return; }
+  if(fade){ $('scene2').style.backgroundImage=`url('${url}')`; $('scene2').style.opacity=1;
+    setTimeout(()=>{$('scene').style.backgroundImage=`url('${url}')`;$('scene2').style.opacity=0;},340);
+  } else { $('scene').style.backgroundImage=`url('${url}')`; }
+}
+function updateDanger(){
+  const f=heat();
+  const danger=f>=0.55;
+  baseShake = inRound ? clamp((f-0.4)*6,0,3.2) : 0;
+  $('vig').classList.toggle('danger',danger);
+  $('plaque').classList.toggle('danger',danger);
+  $('hz').classList.toggle('danger',danger);
+  $('escapeBtn').classList.toggle('urge',danger&&pos>0);
+  $('torch').style.opacity = danger? .5 : 1;
+  if(S3D()) SCENE3D.setHeat(f);
+  if(HAS_AUDIO()) AUDIO.setHeat(f);
+}
+// Plain hint line — no fake danger warnings: the chance of a collapse is the same in every room.
+function hazardText(){ $('hz').textContent = !inRound ? '' : pos===0 ? 'Tap GO DEEPER to run to the next room!' : 'Go deeper for more — or escape and keep your treasure?'; }
+// Progress dots: a sliding window of 7 rooms, so there is never a visible "end".
+function refreshDepthBar(){
+  const s=$('steps'); if(!inRound){s.innerHTML='';return;}
+  const first=Math.max(1,pos-3); let out='';
+  for(let r=first;r<first+7;r++) out+=`<i class="${r<=pos?'on':''} ${r===pos?'now':''}"></i>`;
+  s.innerHTML=out;
+}
+function floaty(txt){const el=document.createElement('div');el.className='floaty';el.textContent=txt;$('frame').appendChild(el);setTimeout(()=>el.remove(),1000);}
+function setMult(n,animate){
+  const target=n>0?mul(n):1;
+  if(animate){const start=parseFloat($('mult').textContent)||1,t0=performance.now(),dur=420;
+    (function step(t){const k=Math.min(1,(t-t0)/dur);const val=start+(target-start)*k;$('mult').textContent=val.toFixed(2)+'x';$('pwin').textContent=fmt(BETS[betIdx]*val);if(k<1)requestAnimationFrame(step);})(t0);
+  } else {$('mult').textContent=target.toFixed(2)+'x';$('pwin').textContent=fmt(BETS[betIdx]*target);}
+}
+function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('show'),1800);}
+const BETS=[1,2,5,10,25,50,100,250];
+
+//============ IDLE / ROUND ============
+function setIdleUI(){
+  if(window.AUDIO) AUDIO.setRound(false);
+  $('betbox').classList.remove('dim');
+  $('plaque').classList.remove('show'); $('winbox').classList.remove('show'); $('steps').classList.remove('show');
+  $('pass').className='pass'; $('scene').classList.remove('flip'); $('scene2').classList.remove('flip');
+  $('escapeBtn').classList.add('hide'); $('deeperBtn').classList.remove('hide'); $('deeperBtn').classList.add('breathe');
+  $('deeperBtn').firstChild.textContent='PLAY';
+  $('deeperSub').textContent=`BET €${BETS[betIdx]}`;
+  $('hz').textContent=''; camZoomT=1.03; camBlurT=0; setHero('idle'); heroHome(); if(S3D()) SCENE3D.reset();
+  setScene(SCENES.entrance,true); updateDanger(); refreshDepthBar();
+}
+function setRoundUI(){
+  if(HAS_AUDIO()) AUDIO.setRound(true);
+  $('betbox').classList.add('dim');
+  $('plaque').classList.add('show'); $('winbox').classList.add('show'); $('steps').classList.add('show');
+  $('escapeBtn').classList.remove('hide'); $('deeperBtn').classList.remove('breathe');
+}
+
+async function enterVault(){
+  if(busy)return;
+  if(balance<BETS[betIdx]){sfx.denied();toast('Not enough balance — top up below');return;}
+  busy=true; sfx.enter();
+  balance-=BETS[betIdx]; jackpot+=BETS[betIdx]*0.001; $('bal').textContent=fmt(balance);
+  nonce++; await newSeeds(); collapseAt=await drawCollapse();
+  inRound=true; pos=0; setRoundUI(); setMult(0,false);
+  $('plaqueCap').textContent='ENTERING THE VAULT'; $('mult').textContent='1.00x'; $('pwin').textContent=fmt(BETS[betIdx]);
+  $('deeperBtn').firstChild.textContent='GO DEEPER'; $('deeperSub').textContent=`NEXT ROOM · ${mul(1).toFixed(2)}x`;
+  $('escapeBtn').classList.add('dim'); $('escapeSub').textContent='TAKE THE TREASURE';
+  setScene(SCENES.run,true); updateDanger(); hazardText(); refreshDepthBar();
+  // little camera push on entry
+  camZoomT=1.09; camBlurT=1.2; setTimeout(()=>{camZoomT=1.03;camBlurT=0;},350);
+  busy=false;
+}
+
+async function goDeeper(){
+  if(busy||!inRound)return;
+  busy=true; sfx.deeper();
+  const target=pos+1;
+  const jackHit=Math.random()<0.0028;   // demo-only stand-in for the stake-weighted trigger in the math spec
+  // RUN: the explorer runs away from the camera into the corridor; the camera only drifts after him.
+  // Then a dip to dark through the doorway and the next room starts with him in front again.
+  if(S3D()){
+    // 3D: the explorer really runs into the next room and the camera follows him
+    if(turbo) SCENE3D.jump();
+    else { running=true; const steps=setInterval(()=>sfx.step(),170); await SCENE3D.run(1250); clearInterval(steps); running=false; }
+  } else if(!turbo){
+    running=true; setHero('run'); heroRunDeeper(820); camZoomT=1.13; camBlurT=0;
+    $('flash').classList.remove('go'); void $('flash').offsetWidth;
+    const steps=setInterval(()=>sfx.step(),150);
+    await wait(760);
+    $('pass').className='pass on';
+    await wait(150);
+    clearInterval(steps);
+    running=false; setHero('idle'); heroHome();
+    if(target<collapseAt){ $('scene').classList.toggle('flip'); $('scene2').classList.toggle('flip'); }
+    camZoom=0.97; camZoomT=1.03; camBlur=2; camBlurT=0;       // arrive: ease in from slightly wide
+    $('pass').className='pass';
+    await wait(120);
+  }
+
+  if(target>=collapseAt){
+    // COLLAPSE
+    pos=target-1; sfx.collapse(); setHero('fall'); if(S3D()){ SCENE3D.collapse(); $('frame').classList.add('over'); }
+    setScene(SCENES.collapse,false); if(!S3D()){ spawnCollapse(); setTimeout(spawnCollapse,180); } hitShake=S3D()?6:18; camBlurT=2.5; camZoomT=1.12;
+    $('flash').classList.add('go'); setTimeout(()=>{ if(!S3D()) $('pass').className='pass fall'; },160);
+    inRound=false;
+    // in 3D the ceiling really comes down, so give it time to be seen before the card
+    setTimeout(()=>{camBlurT=0;showTrapped(target);},S3D()?1750:560);
+    busy=false; return;
+  }
+  // SURVIVED
+  pos=target; sfx.advance();
+  setMult(pos,true);
+  $('plaque').classList.remove('punch'); void $('plaque').offsetWidth; $('plaque').classList.add('punch');
+  $('plaqueCap').textContent=`ROOM ${pos}`;
+  floaty(fmt(BETS[betIdx]*mul(pos)));
+  $('escapeBtn').classList.remove('dim'); $('escapeSub').textContent='TAKE '+fmt(BETS[betIdx]*mul(pos));
+  $('deeperSub').textContent=(pos+1<=VAULTS[vaultIdx].N)?`NEXT ROOM · ${mul(pos+1).toFixed(2)}x`:'MAX WIN!';
+  setScene(tierScene(),true); updateDanger(); hazardText(); refreshDepthBar();
+  if(jackHit){busy=false;return triggerJackpot();}
+  if(pos>=VAULTS[vaultIdx].N){setTimeout(()=>doEscape(true),420);}
+  busy=false;
+}
+
+async function doEscape(auto){
+  if((busy&&!auto)||!inRound||pos===0)return;
+  busy=true;
+  const win=BETS[betIdx]*mul(pos); balance+=win; $('bal').textContent=fmt(balance);
+  const perfect=(pos===collapseAt-1);
+  inRound=false;
+  if(perfect)sfx.perfect();else sfx.escape();
+  setHero('cheer'); if(S3D()) SCENE3D.cheer();
+  if(!S3D()) spawnCoins(Math.round(20+mul(pos)*6)); hitShake=4;
+  lastReveal={serverSeed,serverHash,clientSeed,nonce,collapseAt,cleared:pos,vault:VAULTS[vaultIdx].name};
+  pushFeed('YOU',mul(pos),true,perfect);
+  if(S3D()){ $('frame').classList.add('over'); await wait(950); }   // let him turn and cheer first
+  showEscape(win,perfect,auto);
+  busy=false;
+}
+
+//============ OVERLAYS ============
+function showEscape(win,perfect,auto){
+  $('frame').classList.add('over');
+  $('hz').textContent='';
+  const v=VAULTS[vaultIdx];
+  const discovery=(mul(pos)>=5&&Math.random()<0.5);
+  const arts=['Scarab of Dawn','Eye of Horus shard','Canopic seal','Ankh fragment','Bastet idol'];
+  $('scrim').className='scrim show';
+  $('scrim').innerHTML=`
+    <div class="banner">${auto?'🏆 MAX WIN!':(perfect?'⚡ PERFECT ESCAPE!':'🎉 YOU ESCAPED!')}</div>
+    <div class="hugex">${mul(pos).toFixed(2)}x</div>
+    <div class="wonbox"><div class="k">YOU WON</div><div class="v">${fmt(win)}</div></div>
+    <div class="revl">${auto?`You went as deep as the vault goes — <b>${pos} rooms</b>. That is the biggest prize there is!`:perfect?`The very next room fell down — you got out <b>just in time</b>!`:collapseAt>v.N?`You got out after <b>${pos}</b> room${pos>1?'s':''}. This vault would never have fallen!`:`You got out after <b>${pos}</b> room${pos>1?'s':''}. The vault would have fallen in <b>room ${collapseAt}</b>.`}</div>
+    ${discovery?`<div class="disc">🏺 <b>ARTIFACT DISCOVERED — ${arts[Math.floor(Math.random()*arts.length)]}</b> · added to your Museum</div>`:''}
+    <div class="cbtns"><button class="ghost" onclick="openVerify()">VERIFY 🛡️</button><button class="cont" onclick="closeOverlay()">CONTINUE</button></div>`;
+}
+function showTrapped(deathChamber){
+  $('frame').classList.add('over');
+  $('hz').textContent='';
+  const v=VAULTS[vaultIdx];
+  $('scrim').className='scrim show';
+  $('scrim').innerHTML=`
+    <div class="banner bad">💥 THE VAULT FELL DOWN</div>
+    <div class="wonbox"><div class="k">YOU LOST</div><div class="v bad">− ${fmt(BETS[betIdx])}</div></div>
+    <div class="revl">It fell in <b>room ${deathChamber}</b>. You had passed <b>${pos}</b> room${pos!==1?'s':''}. The fall was decided before you started — tap VERIFY to check.</div>
+    <div class="cbtns"><button class="ghost" onclick="openVerify()">VERIFY 🛡️</button><button class="cont" onclick="closeOverlay()">TRY AGAIN</button></div>`;
+  lastReveal={serverSeed,serverHash,clientSeed,nonce,collapseAt:deathChamber,cleared:pos,vault:v.name};
+  pushFeed('YOU',0,false,false,deathChamber);
+}
+function triggerJackpot(){
+  $('frame').classList.add('over');
+  $('hz').textContent='';
+  const won=jackpot; balance+=won; $('bal').textContent=fmt(balance);
+  sfx.jackpot(); spawnCoins(140); hitShake=6;
+  $('scrim').className='scrim show';
+  $('scrim').innerHTML=`
+    <div class="banner jp">🏺 PHARAOH'S JACKPOT! 🏺</div>
+    <div class="hugex">${fmt(won)}</div>
+    <div class="revl">The vault of gold opens — you've hit the progressive jackpot, paid <b>on top</b> of your round!</div>
+    <div class="disc">👑 Mythic cosmetic unlocked: <b>Heir of the Pharaoh</b> title</div>
+    <div class="cbtns"><button class="cont" onclick="closeOverlay()">COLLECT & CONTINUE</button></div>`;
+  jackpot=1000; $('jp').textContent='🏺 '+fmt(jackpot); inRound=false;
+  pushFeed('YOU',0,true,false,0,won);
+}
+function closeOverlay(){
+  sfx.dismiss();
+  $('frame').classList.remove('over');
+  $('scrim').className='scrim'; pos=0; setMult(0,false); hitShake=0; camBlurT=0; setIdleUI();
+}
+
+//============ VERIFY / HELP ============
+function openVerify(){
+  const r=lastReveal; sfx.card(true); $('modal').classList.add('show');
+  $('mcard').innerHTML=`<h2>🛡️ PROVABLY FAIR</h2>
+    <p>Every round's outcome is locked <b>before</b> you play. We show the SHA-256 hash of the server seed up front; after the round we reveal the seed so you can work out for yourself the exact room where the vault falls.</p>
+    ${r?`<div class="mrow"><span>Nonce</span><b>${r.nonce}</b></div><div class="mrow"><span>Room where it falls</span><b>${r.collapseAt>VAULTS[vaultIdx].N?'never (max win)':r.collapseAt}</b></div><div class="mrow"><span>Rooms you passed</span><b>${r.cleared}</b></div>
+    <p style="margin-top:10px">Server seed hash (shown before):</p><code>${r.serverHash}</code>
+    <p style="margin-top:8px">Server seed (revealed):</p><code>${r.serverSeed}</code>
+    <p style="margin-top:8px">Client seed:</p><code>${r.clientSeed}</code>
+    <p style="margin-top:10px">For each room k: <code>HMAC_SHA256(serverSeed, clientSeed:nonce:k)</code> → first 8 hex / 2^32 = u. If u &ge; ${VAULTS[vaultIdx].p} the vault falls as you enter room k.</p>`:`<p>Play a round, then come back to verify it.</p>`}
+    <p style="margin-top:10px">Set your own client seed (next round):</p><input class="seed" id="csIn" value="${clientSeed}">
+    <button class="mclose" onclick="saveSeed()">SAVE & CLOSE</button>`;
+}
+function closeModal(){if(!$('modal').classList.contains('show'))return;sfx.card(false);$('modal').classList.remove('show');}
+function saveSeed(){const v=$('csIn').value.trim();if(v)clientSeed=v;closeModal();toast('Client seed set');}
+function openHelp(){
+  sfx.card(true); $('modal').classList.add('show');
+  $('mcard').innerHTML=`<h2>HOW TO PLAY · DEEPER</h2>
+    <p>① Pick your <b>bet</b> and tap <b>PLAY</b>.</p>
+    <p>② Tap <b>GO DEEPER</b> to run to the next room. Every room you pass makes your treasure bigger.</p>
+    <p>③ Tap <b>ESCAPE</b> to keep your treasure. If the vault falls down while you are inside, you lose your bet.</p>
+    <p>④ The chance of the vault falling is the <b>same in every room: 18%</b>. It never gets more or less likely. The biggest prize is <b>8,939x</b> your bet, after 46 rooms.</p>
+    <p>⑤ RTP 97%. 0.1% of every bet feeds the <b>Pharaoh's Jackpot</b>, which can hit on any GO DEEPER tap.</p>
+    <p style="color:#8adfff">Demo with fun credits (auto-tops-up). Keys: Space=play / go deeper · Enter=escape · T=turbo.</p>
+    <button class="mclose" onclick="closeModal()">GOT IT</button>`;
+}
+
+//============ FEED ============
+const NAMES=['marco_dives','lena_k','kwame_88','amara.b','tomas_v','obsidian_rex','pharaoh_jr','zara99','deepdan','nour_x','viktor','samba_t','rey_88','mina'];
+const TITLES=['EXPLORER','SURVIVOR','TREASURE SEEKER','VAULT MASTER','DEEP DIVER','THE DEEPEST · S1'];
+function pushFeed(name,m,win,perfect,deathCh,jpWon){
+  const list=$('feedList'); const t=name==='YOU'?'DEEP DIVER':TITLES[Math.floor(Math.random()*TITLES.length)];
+  let right;
+  if(jpWon)right=`<div class="r w">JACKPOT<small>+${fmt(jpWon)}</small></div>`;
+  else if(win)right=`<div class="r w">${m.toFixed(2)}x<small>${perfect?'⚡ ':''}+${fmt(BETS[betIdx]*(name==='YOU'?m:1))}</small></div>`;
+  else right=`<div class="r l">trapped<small>room ${deathCh||Math.ceil(Math.random()*10)}</small></div>`;
+  const el=document.createElement('div'); el.className='fi';
+  el.innerHTML=`<div><span class="n">${name}</span><span class="t">${t}</span></div>${right}`;
+  list.prepend(el); while(list.children.length>7)list.removeChild(list.lastChild);
+}
+function botFeed(){if(HAS_AUDIO())AUDIO.feedTick();const name=NAMES[Math.floor(Math.random()*NAMES.length)];if(Math.random()<0.62){const m=1+Math.random()*Math.random()*40;pushFeed(name,m,true,false);}else pushFeed(name,0,false,false,Math.ceil(Math.random()*12));}
+
+//============ INPUT ============
+$('deeperBtn').onclick=()=>inRound?goDeeper():enterVault();
+$('escapeBtn').onclick=()=>{if(!$('escapeBtn').classList.contains('dim'))doEscape(false);else sfx.denied();};
+function stepBet(d){if(inRound)return sfx.denied();const was=betIdx;betIdx=Math.max(0,Math.min(BETS.length-1,betIdx+d));HAS_AUDIO()?AUDIO.bet(betIdx,BETS.length-1,betIdx!==was):sfx.tap();refreshBet();}
+$('betMinus').onclick=()=>stepBet(-1);
+$('betPlus').onclick=()=>stepBet(1);
+function refreshBet(){$('betVal').textContent='€'+BETS[betIdx];if(!inRound)$('deeperSub').textContent=`BET €${BETS[betIdx]}`;}
+$('pfBtn').onclick=openVerify; $('helpBtn').onclick=openHelp;
+// the sound switch: its state is shown on the button, announced to screen readers and remembered between visits
+function setSound(on,user){soundOn=on;const b=$('sndBtn');b.textContent=on?'🔊':'🔇';b.title=on?'Sound on — tap to mute':'Sound off — tap to turn on';b.setAttribute('aria-pressed',String(on));
+  if(HAS_AUDIO()){if(user)AUDIO.unlock();AUDIO.setMuted(!on);}try{localStorage.setItem('deeper.sound',on?'1':'0');}catch(e){}if(on&&user)sfx.toggle(true);}
+$('sndBtn').setAttribute('role','button');$('sndBtn').setAttribute('aria-label','Sound');
+$('sndBtn').onclick=()=>setSound(!soundOn,true);
+{let saved=null;try{saved=localStorage.getItem('deeper.sound');}catch(e){}setSound(saved!=='0',false);}
+$('modal').onclick=e=>{if(e.target===$('modal'))closeModal();};
+document.addEventListener('keydown',e=>{
+  if($('scrim').classList.contains('show')){if(e.code==='Space'||e.code==='Enter'){closeOverlay();e.preventDefault();}return;}
+  if(e.code==='Space'){inRound?goDeeper():enterVault();e.preventDefault();}
+  else if(e.code==='Enter'){if(!$('escapeBtn').classList.contains('dim')&&inRound)doEscape(false);else if(inRound)sfx.denied();e.preventDefault();}
+  else if(e.key==='t'||e.key==='T'){turbo=!turbo;sfx.toggle(turbo);toast('Turbo '+(turbo?'ON':'OFF'));}
+});
+
+//============ TIMERS ============
+setInterval(()=>{if(balance<1&&!inRound){balance=1000;$('bal').textContent=fmt(balance);sfx.notify();toast('Demo credits topped up to €1,000');}},1500);
+setInterval(()=>{jackpot+=Math.random()*0.06;if(!$('scrim').innerHTML.includes('JACKPOT'))$('jp').textContent='🏺 '+fmt(jackpot);},850);
+// live feed: a new result from another player after a random gap of 0.1 to 1.5 seconds
+(function nextBot(){ setTimeout(()=>{ botFeed(); nextBot(); }, 100+Math.random()*1400); })();
+
+//============ BOOT ============
+(async()=>{initSceneGL();sizeCanvas();await loadHero();await newSeeds();for(let i=0;i<5;i++)botFeed();refreshBet();setIdleUI();requestAnimationFrame(tick);})();
+</script>
+</body>
+</html>
