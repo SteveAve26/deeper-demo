@@ -469,6 +469,12 @@
   .chip:active{transform:translateY(2px)}
   .chip.sel{background:linear-gradient(180deg,#ffe066,#f4b52c 55%,#c47f12);color:#2a1802;border-color:#6a4708;box-shadow:0 0 0 2px #fff0b0 inset}
   .chips.quick .chip{color:#f3d79a;font-size:.82rem}
+  .custom{margin-top:12px;padding-top:12px;border-top:1px solid rgba(226,178,74,.25)}
+  .custom label{display:block;font-size:.74rem;color:#d8c9a0;margin-bottom:6px}
+  .crow{display:flex;gap:8px}
+  .crow input.seed{flex:1;margin-top:0;height:46px;font-size:1rem;color:#fff3d0;padding:0 12px;border-radius:12px;border:2px solid rgba(226,178,74,.55);background:rgba(14,9,3,.6);font-family:'Segoe UI',sans-serif;font-weight:700}
+  .crow .chip{width:84px;flex:none}
+  .cerr{min-height:1em;font-size:.72rem;color:#ff9a7c;margin-top:5px}
 </style>
 </head>
 <body>
@@ -566,7 +572,8 @@ let balance=100000, jackpot=4318.62, betIdx=4, vaultIdx=0;
 // taken out at the multiplier of the room it left from, or lost if it is still in when the vault falls.
 // `on` = part of the round, `live` = still inside, `took` = what it was paid, `tookAt` = the room it left from.
 const bets=[{idx:4,on:true,live:false,took:0,tookAt:0},{idx:4,on:false,live:false,took:0,tookAt:0}];   // idx 4 = €10
-const stakeOf=b=>BETS[b.idx];
+const stakeOf=b=>b.custom!=null?b.custom:BETS[b.idx];   // a typed amount, or the bet's step on the ladder
+const stakeText=b=>{const v=stakeOf(b);return '€'+(Number.isInteger(v)?v:v.toFixed(2));};
 const placedBets=()=>bets.filter(b=>b.on);
 const liveBets=()=>bets.filter(b=>b.live);
 const liveStake=()=>liveBets().reduce((s,b)=>s+stakeOf(b),0);
@@ -1114,7 +1121,7 @@ function refreshBets(){
   betIdx=bets[0].idx;
   bets.forEach((b,i)=>{ const el=$('bet'+i);
     el.classList.toggle('off',!b.on);
-    $('betVal'+i).textContent='€'+stakeOf(b);
+    $('betVal'+i).textContent=stakeText(b);
     el.classList.toggle('live',inRound&&dual&&b.live);
     el.classList.toggle('took',inRound&&dual&&b.on&&!b.live);
     el.classList.toggle('dim',inRound&&!dual);
@@ -1124,14 +1131,17 @@ function refreshBets(){
   });
   $('betCap0').textContent=(dual?'BET 1':'BET')+' ▾';
   $('addBet').classList.toggle('hide',dual||inRound);
-  if(!inRound){ $('deeperSub').textContent=`BET €${roundStake()}`; return; }
+  if(!inRound){ const t=roundStake(); $('deeperSub').textContent=`BET €${Number.isInteger(t)?t:t.toFixed(2)}`; return; }
   $('escapeBtn').firstChild.textContent=liveBets().length>1?'ESCAPE ALL':'ESCAPE';
   $('escapeBtn').classList.toggle('dim',pos===0);
   $('escapeSub').textContent=pos===0?'TAKE THE TREASURE':'TAKE '+fmt(liveStake()*m);
   $('pwin').textContent=fmt(liveStake()*m);
 }
 function refreshBet(){ refreshBets(); }
-function stepBet(i,d){ if(inRound) return sfx.denied(); const b=bets[i], was=b.idx; b.idx=Math.max(0,Math.min(BETS.length-1,b.idx+d));
+function stepBet(i,d){ if(inRound) return sfx.denied(); const b=bets[i]; let was=b.idx;
+  if(b.custom!=null){   // from a typed amount, − and + go to the next ladder step below or above it
+    const v=b.custom; b.custom=null; const k=d>0?BETS.findIndex(x=>x>v):BETS.map(x=>x<v).lastIndexOf(true); b.idx=k<0?(d>0?BETS.length-1:0):k; was=-1;
+  } else b.idx=Math.max(0,Math.min(BETS.length-1,b.idx+d));
   HAS_AUDIO()?AUDIO.bet(b.idx,BETS.length-1,b.idx!==was):sfx.tap(); refreshBets(); }
 document.querySelectorAll('.bstep').forEach(el=>el.onclick=()=>stepBet(+el.dataset.bet,+el.dataset.d));
 // Tap the amount itself to pick any stake in one go: every step of the ladder, plus MIN, half, double and MAX.
@@ -1139,17 +1149,27 @@ function openBetPicker(i){
   if(inRound) return sfx.denied();
   const b=bets[i]; sfx.card(true); $('modal').classList.add('show');
   $('mcard').innerHTML=`<h2>${bets[1].on?'BET '+(i+1):'YOUR BET'}</h2>
-    <div class="chips">${BETS.map((v,k)=>`<button class="chip${k===b.idx?' sel':''}" onclick="pickBet(${i},${k})">€${v}</button>`).join('')}</div>
-    <div class="chips quick"><button class="chip" onclick="pickBet(${i},0)">MIN</button><button class="chip" onclick="pickBet(${i},nearBet(BETS[${b.idx}]/2))">½</button><button class="chip" onclick="pickBet(${i},nearBet(BETS[${b.idx}]*2))">2×</button><button class="chip" onclick="pickBet(${i},${BETS.length-1})">MAX</button></div>
+    <div class="chips">${BETS.map((v,k)=>`<button class="chip${b.custom==null&&k===b.idx?' sel':''}" onclick="pickBet(${i},${k})">€${v}</button>`).join('')}</div>
+    <div class="chips quick"><button class="chip" onclick="pickBet(${i},0)">MIN</button><button class="chip" onclick="pickBet(${i},nearBet(${stakeOf(b)}/2))">½</button><button class="chip" onclick="pickBet(${i},nearBet(${stakeOf(b)}*2))">2×</button><button class="chip" onclick="pickBet(${i},${BETS.length-1})">MAX</button></div>
+    <div class="custom"><label for="betIn">Or type an amount (€${BET_MIN} to €${BET_MAX})</label>
+      <div class="crow"><input class="seed" id="betIn" type="number" inputmode="decimal" min="${BET_MIN}" max="${BET_MAX}" step="0.01" placeholder="e.g. 37.50" value="${b.custom!=null?b.custom:''}" onkeydown="if(event.key==='Enter'){typeBet(${i});event.preventDefault();}event.stopPropagation();"><button class="chip sel" onclick="typeBet(${i})">SET</button></div>
+      <div class="cerr" id="betErr"></div></div>
     <p style="margin-top:12px">Balance: <b style="color:#ffd75a">${fmt(balance)}</b></p>
     <button class="mclose" onclick="closeModal()">CLOSE</button>`;
 }
+// a typed amount: any value in cents between the smallest and largest step
+const BET_MIN=1, BET_MAX=1000;
+function typeBet(i){ const v=Math.round(parseFloat($('betIn').value)*100)/100;
+  if(!isFinite(v)||v<BET_MIN||v>BET_MAX){ sfx.denied(); $('betErr').textContent=`Enter an amount from €${BET_MIN} to €${BET_MAX}.`; return; }
+  const b=bets[i], k=BETS.indexOf(v);
+  if(k>=0){ b.custom=null; b.idx=k; } else { b.custom=v; b.idx=nearBet(v); }
+  HAS_AUDIO()?AUDIO.bet(b.idx,BETS.length-1,true):sfx.tap(); refreshBets(); $('modal').classList.remove('show'); }
 // the ladder step closest to an amount (for half and double)
 function nearBet(v){ let best=0; BETS.forEach((x,k)=>{ if(Math.abs(x-v)<Math.abs(BETS[best]-v)) best=k; }); return best; }
-function pickBet(i,k){ const b=bets[i], was=b.idx; b.idx=Math.max(0,Math.min(BETS.length-1,k));
+function pickBet(i,k){ const b=bets[i], was=b.idx; b.custom=null; b.idx=Math.max(0,Math.min(BETS.length-1,k));
   HAS_AUDIO()?AUDIO.bet(b.idx,BETS.length-1,true):sfx.tap(); refreshBets(); $('modal').classList.remove('show'); }
 document.querySelectorAll('.bv[data-pick]').forEach(el=>el.onclick=()=>openBetPicker(+el.dataset.pick));
-$('addBet').onclick=()=>{ if(inRound) return sfx.denied(); bets[1].on=true; bets[1].idx=bets[0].idx; sfx.toggle(true); refreshBets(); };
+$('addBet').onclick=()=>{ if(inRound) return sfx.denied(); bets[1].on=true; bets[1].idx=bets[0].idx; bets[1].custom=bets[0].custom; sfx.toggle(true); refreshBets(); };
 $('delBet').onclick=()=>{ if(inRound) return sfx.denied(); bets[1].on=false; sfx.toggle(false); refreshBets(); };
 [0,1].forEach(i=>$('take'+i).onclick=()=>{ if(!inRound||pos===0||busy) return sfx.denied(); doEscape(false,i); });
 $('pfBtn').onclick=openVerify; $('helpBtn').onclick=openHelp;
@@ -1162,6 +1182,7 @@ $('sndBtn').onclick=()=>setSound(!soundOn,true);
 $('modal').onclick=e=>{if(e.target===$('modal'))closeModal();};
 document.addEventListener('keydown',e=>{
   if(LOADING){ if(e.code==='Space'||e.code==='Enter'){ ldEnter(); e.preventDefault(); } return; }
+  if(e.target&&e.target.tagName==='INPUT') return;   // typing in a field (bet amount, client seed) must never play the game
   if($('scrim').classList.contains('show')){if(e.code==='Space'||e.code==='Enter'){closeOverlay();e.preventDefault();}return;}
   if(e.code==='Space'){inRound?goDeeper():enterVault();e.preventDefault();}
   else if(e.code==='Enter'){if(!$('escapeBtn').classList.contains('dim')&&inRound)doEscape(false);else if(inRound)sfx.denied();e.preventDefault();}
