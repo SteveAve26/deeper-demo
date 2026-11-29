@@ -475,6 +475,80 @@
   .crow input.seed{flex:1;margin-top:0;height:46px;font-size:1rem;color:#fff3d0;padding:0 12px;border-radius:12px;border:2px solid rgba(226,178,74,.55);background:rgba(14,9,3,.6);font-family:'Segoe UI',sans-serif;font-weight:700}
   .crow .chip{width:84px;flex:none}
   .cerr{min-height:1em;font-size:.72rem;color:#ff9a7c;margin-top:5px}
+  /* ---------- crash-game bet panels: a dark panel per bet with a round stepper and quick amounts; one green BET
+     button starts the round, and each panel then becomes that bet's own green CASH OUT button ---------- */
+  #escapeBtn{display:none!important}
+  .bets .betbox{flex-direction:column;align-items:stretch;justify-content:center;gap:6px;padding:8px;min-height:0;width:200px;
+    background:linear-gradient(180deg,rgba(36,26,11,.96),rgba(14,9,4,.96));border:1.5px solid rgba(226,178,74,.5);border-radius:18px;
+    box-shadow:0 8px 20px rgba(0,0,0,.5);transition:none}
+  .brow{display:flex;align-items:center;gap:4px;height:44px;padding:0 4px;border-radius:99px;background:#080502;border:1px solid rgba(226,178,74,.28)}
+  .betbox button.bstep{flex:none;width:36px;height:36px;padding:0;border-radius:50%;border:2px solid #cfa64a;background:rgba(226,178,74,.08);
+    color:#ffd75a;font-family:'Segoe UI',sans-serif;font-weight:800;font-size:1.25rem;line-height:1;text-shadow:none;display:flex;align-items:center;justify-content:center}
+  .betbox button.bstep:active{background:#cfa64a;color:#1a1004}
+  .betbox .bv{flex:1;min-width:0;padding:0}
+  .betbox .bv .v{font-family:'Arial Black','Segoe UI',sans-serif;font-size:1.2rem;letter-spacing:.5px;white-space:nowrap}
+  .betbox .bv .k{display:none}
+  .bq{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
+  .betbox .bq button{width:auto;height:32px;padding:0;border-radius:99px;border:1px solid rgba(226,178,74,.35);background:rgba(226,178,74,.1);
+    color:#e9d6a6;font-family:'Segoe UI',sans-serif;font-weight:800;font-size:.76rem;letter-spacing:.3px;text-shadow:none;font-variant-numeric:tabular-nums}
+  .betbox .bq button:active{background:#cfa64a;color:#1a1004}
+  .betbox.live>.brow,.betbox.live>.bq,.betbox.took>.brow,.betbox.took>.bq{display:none}
+  .betbox.live{padding:0;border:3px solid #174a10;overflow:hidden;position:relative;
+    background:linear-gradient(180deg,#a4f06a 0%,#55bb3a 55%,#2f8a25 100%);box-shadow:0 0 0 2px #c8fa9a inset,0 6px 0 #1d5a14,0 12px 22px rgba(0,0,0,.55)}
+  .betbox.live::before{content:'';position:absolute;left:6px;right:6px;top:4px;height:42%;border-radius:12px 12px 50% 50%/12px 12px 20px 20px;
+    background:linear-gradient(180deg,rgba(255,255,255,.42),rgba(255,255,255,0));pointer-events:none}
+  .betbox.live:active{transform:translateY(4px);box-shadow:0 0 0 2px #c8fa9a inset,0 2px 0 #1d5a14,0 6px 12px rgba(0,0,0,.5)}
+  .betbox.live .take{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;width:100%;height:auto;min-width:0;min-height:72px;padding:6px 10px 9px;
+    color:#0c2a06;font-size:.82rem;letter-spacing:1.5px;text-shadow:0 1px 0 rgba(255,255,255,.35);position:relative}
+  .betbox .take small{font-family:'Arial Black','Segoe UI',sans-serif;font-weight:900;font-size:1.3rem;letter-spacing:.5px;color:#0c2a06;font-variant-numeric:tabular-nums}
+  .betbox .take.dim{opacity:.55}
+  .bets.urge .betbox.live{animation:urgeo 1s infinite}
+  @keyframes urgeo{50%{box-shadow:0 0 0 2px #c8fa9a inset,0 6px 0 #1d5a14,0 12px 22px rgba(0,0,0,.55),0 0 38px rgba(120,235,85,.8);transform:scale(1.03)}}
+  .betbox.took{opacity:.85;padding:0}
+  .betbox.took .tookv{min-width:0;padding:6px 10px}
+  .tookv .v{font-size:1.2rem}
+  .betbox .bdel{top:-30px;right:2px;width:28px;height:28px;font-size:.85rem;display:flex;align-items:center;justify-content:center;padding:0}
+  .winbox.solo{display:none}
+  .addbet{border-radius:18px;border-width:1.5px;font-size:.78rem;line-height:1.25;padding:0 14px;white-space:normal;width:74px}
+  /* the round button: green BET while choosing, gold DEEPER once inside */
+  .abtn.betmode{color:#0c2a06;background:linear-gradient(180deg,#a4f06a 0%,#55bb3a 55%,#2f8a25 100%);border-color:#174a10;
+    box-shadow:0 0 0 2px #c8fa9a inset,0 8px 0 #1d5a14,0 16px 26px rgba(0,0,0,.55);animation:breatheg 1.7s infinite}
+  .abtn.betmode small{color:#103a08;font-family:'Arial Black','Segoe UI',sans-serif;font-size:1rem;letter-spacing:.5px}
+  .abtn.betmode:active{box-shadow:0 0 0 2px #c8fa9a inset,0 2px 0 #1d5a14,0 6px 12px rgba(0,0,0,.5)}
+  @keyframes breatheg{50%{box-shadow:0 0 0 2px #c8fa9a inset,0 8px 0 #1d5a14,0 16px 26px rgba(0,0,0,.55),0 0 38px rgba(120,235,85,.7)}}
+  @media (orientation:portrait) and (max-width:700px){
+    .bets{bottom:calc(114px + var(--sab));gap:8px}
+    .bets .betbox{flex:1;width:auto;min-width:0;padding:6px;gap:5px;border-radius:16px}
+    .brow{height:42px;padding:0 3px}
+    .betbox button.bstep{width:36px;height:36px;font-size:1.3rem}
+    .betbox .bv .v{font-size:1.02rem}
+    .betbox .bq{gap:5px}
+    .betbox .bq button{height:32px;font-size:.74rem}
+    .betbox.live .take{min-height:54px;padding:4px 6px 7px;font-size:.7rem;letter-spacing:1px}
+    .betbox .take small{font-size:1.12rem}
+    .tookv .v{font-size:1rem}
+    .addbet{width:62px;padding:0 8px;font-size:.7rem;border-radius:16px}
+    .abtn.betmode small{font-size:.86rem}
+    .winbox{bottom:calc(196px + var(--sab))}
+    .hz{bottom:calc(198px + var(--sab))}
+    .frame:has(.winbox.solo) .hz{max-width:calc(100% - 20px)}
+    .toast{bottom:calc(258px + var(--sab))}
+  }
+  @media (orientation:landscape) and (max-height:500px){
+    .bets .betbox{width:168px;padding:6px;gap:5px;border-radius:16px}
+    .brow{height:42px;padding:0 3px}
+    .betbox button.bstep{width:36px;height:36px;font-size:1.3rem}
+    .betbox .bv .v{font-size:1.02rem}
+    .betbox .bq{gap:5px}
+    .betbox .bq button{height:32px;font-size:.74rem}
+    .betbox.live .take{min-height:56px;min-width:0;font-size:.72rem}
+    .betbox .take small{font-size:1.12rem}
+    .betbox.took .tookv{min-width:0}
+    .addbet{width:62px;padding:0 8px;font-size:.7rem}
+    .abtn.betmode small{font-size:.86rem}
+    .winbox{bottom:104px}
+    .hz{bottom:106px}
+  }
 </style>
 </head>
 <body>
@@ -520,26 +594,32 @@
 
   <div class="bets" id="bets">
     <div class="betbox" id="bet0">
-      <button class="bstep" data-bet="0" data-d="-1" aria-label="Lower bet 1">−</button>
-      <div class="bv" data-pick="0" role="button" aria-label="Choose the amount of bet 1"><div class="v" id="betVal0">€10</div><div class="k" id="betCap0">BET</div></div>
-      <button class="bstep" data-bet="0" data-d="1" aria-label="Raise bet 1">+</button>
-      <button class="take" id="take0">TAKE 1<small id="takeSub0"></small></button>
-      <div class="tookv"><div class="v" id="tookVal0"></div><div class="k">BET 1 TAKEN</div></div>
+      <div class="brow">
+        <button class="bstep" data-bet="0" data-d="-1" aria-label="Lower bet 1">−</button>
+        <div class="bv" data-pick="0" role="button" aria-label="Choose the amount of bet 1"><div class="v" id="betVal0">€10</div></div>
+        <button class="bstep" data-bet="0" data-d="1" aria-label="Raise bet 1">+</button>
+      </div>
+      <div class="bq"><button data-bet="0" data-q="10" aria-label="Bet 1: set or add 10">10</button><button data-bet="0" data-q="50" aria-label="Bet 1: set or add 50">50</button><button data-bet="0" data-q="100" aria-label="Bet 1: set or add 100">100</button><button data-bet="0" data-q="500" aria-label="Bet 1: set or add 500">500</button></div>
+      <button class="take" id="take0"><span id="takeLbl0">CASH OUT</span><small id="takeSub0"></small></button>
+      <div class="tookv"><div class="v" id="tookVal0"></div><div class="k">CASHED OUT</div></div>
     </div>
     <div class="betbox off" id="bet1">
-      <button class="bstep" data-bet="1" data-d="-1" aria-label="Lower bet 2">−</button>
-      <div class="bv" data-pick="1" role="button" aria-label="Choose the amount of bet 2"><div class="v" id="betVal1">€10</div><div class="k">BET 2 ▾</div></div>
-      <button class="bstep" data-bet="1" data-d="1" aria-label="Raise bet 2">+</button>
+      <div class="brow">
+        <button class="bstep" data-bet="1" data-d="-1" aria-label="Lower bet 2">−</button>
+        <div class="bv" data-pick="1" role="button" aria-label="Choose the amount of bet 2"><div class="v" id="betVal1">€10</div></div>
+        <button class="bstep" data-bet="1" data-d="1" aria-label="Raise bet 2">+</button>
+      </div>
+      <div class="bq"><button data-bet="1" data-q="10" aria-label="Bet 2: set or add 10">10</button><button data-bet="1" data-q="50" aria-label="Bet 2: set or add 50">50</button><button data-bet="1" data-q="100" aria-label="Bet 2: set or add 100">100</button><button data-bet="1" data-q="500" aria-label="Bet 2: set or add 500">500</button></div>
       <button class="bdel" id="delBet" aria-label="Remove bet 2">✕</button>
-      <button class="take" id="take1">TAKE 2<small id="takeSub1"></small></button>
-      <div class="tookv"><div class="v" id="tookVal1"></div><div class="k">BET 2 TAKEN</div></div>
+      <button class="take" id="take1"><span id="takeLbl1">CASH OUT</span><small id="takeSub1"></small></button>
+      <div class="tookv"><div class="v" id="tookVal1"></div><div class="k">CASHED OUT</div></div>
     </div>
-    <button class="addbet" id="addBet">+ BET 2</button>
+    <button class="addbet" id="addBet" aria-label="Add a second bet">+ BET 2</button>
   </div>
 
   <div class="actions">
     <div class="gbtn" id="escapeBtn">ESCAPE<small id="escapeSub">TAKE THE TREASURE</small></div>
-    <div class="abtn breathe" id="deeperBtn">PLAY<small id="deeperSub">BET €10</small></div>
+    <div class="abtn breathe betmode" id="deeperBtn">BET<small id="deeperSub">€10</small></div>
   </div>
 
   <div class="toast" id="toast"></div>
@@ -855,13 +935,13 @@ function updateDanger(){
   $('vig').classList.toggle('danger',danger);
   $('plaque').classList.toggle('danger',danger);
   $('hz').classList.toggle('danger',danger);
-  $('escapeBtn').classList.toggle('urge',danger&&pos>0);
+  $('escapeBtn').classList.toggle('urge',danger&&pos>0); $('bets').classList.toggle('urge',danger&&pos>0);
   $('torch').style.opacity = danger? .5 : 1;
   if(S3D()) SCENE3D.setHeat(f);
   if(HAS_AUDIO()) AUDIO.setHeat(f);
 }
 // Plain hint line — no fake danger warnings: the chance of a collapse is the same in every room.
-function hazardText(){ $('hz').textContent = !inRound ? '' : pos===0 ? 'Tap GO DEEPER to run to the next room!' : 'Go deeper for more — or escape and keep your treasure?'; }
+function hazardText(){ $('hz').textContent = !inRound ? '' : pos===0 ? 'Tap DEEPER to run to the next room!' : 'Go deeper for more — or escape and keep your treasure?'; }
 // Progress dots: a sliding window of 7 rooms, so there is never a visible "end".
 function refreshDepthBar(){
   const s=$('steps'); if(!inRound){s.innerHTML='';return;}
@@ -885,9 +965,8 @@ function setIdleUI(){
   bets.forEach(b=>b.live=false); refreshBets();
   $('plaque').classList.remove('show'); $('winbox').classList.remove('show'); $('steps').classList.remove('show');
   $('pass').className='pass'; $('scene').classList.remove('flip'); $('scene2').classList.remove('flip');
-  $('escapeBtn').classList.add('hide'); $('deeperBtn').classList.remove('hide'); $('deeperBtn').classList.add('breathe');
-  $('deeperBtn').firstChild.textContent='PLAY';
-  $('deeperSub').textContent=`BET €${roundStake()}`;
+  $('escapeBtn').classList.add('hide'); $('deeperBtn').classList.remove('hide'); $('deeperBtn').classList.add('breathe','betmode');
+  $('deeperBtn').firstChild.textContent='BET';
   $('hz').textContent=''; camZoomT=1.03; camBlurT=0; setHero('idle'); heroHome(); if(S3D()) SCENE3D.reset();
   setScene(SCENES.entrance,true); updateDanger(); refreshDepthBar();
 }
@@ -895,11 +974,12 @@ function setRoundUI(){
   if(HAS_AUDIO()) AUDIO.setRound(true);
   refreshBets();
   $('plaque').classList.add('show'); $('winbox').classList.add('show'); $('steps').classList.add('show');
-  $('escapeBtn').classList.remove('hide'); $('deeperBtn').classList.remove('breathe');
+  $('escapeBtn').classList.remove('hide'); $('deeperBtn').classList.remove('breathe','betmode');
 }
 
+let ending=false;   // from the collapse or the last cash-out until the result card is closed: no new round may start
 async function enterVault(){
-  if(busy)return;
+  if(busy||ending)return;
   const stake=roundStake();
   if(balance<stake){sfx.denied();toast(bets[1].on?'Not enough balance for both bets':'Not enough balance — top up below');return;}
   busy=true; sfx.enter();
@@ -908,7 +988,7 @@ async function enterVault(){
   nonce++; await newSeeds(); collapseAt=await drawCollapse();
   inRound=true; pos=0; setRoundUI(); setMult(0,false);
   $('plaqueCap').textContent='ENTERING THE VAULT'; $('mult').textContent='1.00x'; $('pwin').textContent=fmt(stake);
-  $('deeperBtn').firstChild.textContent='GO DEEPER'; $('deeperSub').textContent=`NEXT ROOM · ${mul(1).toFixed(2)}x`;
+  $('deeperBtn').firstChild.textContent='DEEPER'; betAt=performance.now(); $('deeperSub').textContent=`NEXT ROOM · ${mul(1).toFixed(2)}x`;
   refreshBets();
   setScene(SCENES.run,true); updateDanger(); hazardText(); refreshDepthBar();
   // little camera push on entry
@@ -916,8 +996,9 @@ async function enterVault(){
   busy=false;
 }
 
+let betAt=0;
 async function goDeeper(){
-  if(busy||!inRound)return;
+  if(busy||!inRound||performance.now()-betAt<450)return;
   busy=true; sfx.deeper();
   const target=pos+1;
   const jackHit=Math.random()<0.0028;   // demo-only stand-in for the stake-weighted trigger in the math spec
@@ -947,7 +1028,7 @@ async function goDeeper(){
     pos=target-1; sfx.collapse(); setHero('fall'); if(S3D()){ SCENE3D.collapse(); $('frame').classList.add('over'); }
     setScene(SCENES.collapse,false); if(!S3D()){ spawnCollapse(); setTimeout(spawnCollapse,180); } hitShake=S3D()?6:18; camBlurT=2.5; camZoomT=1.12;
     $('flash').classList.add('go'); setTimeout(()=>{ if(!S3D()) $('pass').className='pass fall'; },160);
-    inRound=false;
+    inRound=false; ending=true;
     const lost=liveStake(); bets.forEach(b=>b.live=false);
     // in 3D the ceiling really comes down, so give it time to be seen before the card
     setTimeout(()=>{camBlurT=0;showTrapped(target,lost);},S3D()?1750:560);
@@ -983,7 +1064,7 @@ async function doEscape(auto,which){
   $('bal').textContent=fmt(balance);
   const win=roundTook(); youFeedAmt=win;
   const perfect=(pos===collapseAt-1);
-  inRound=false;
+  inRound=false; ending=true;
   if(perfect)sfx.perfect();else sfx.escape();
   setHero('cheer'); if(S3D()) SCENE3D.cheer();
   if(!S3D()) spawnCoins(Math.round(20+mul(pos)*6)); hitShake=4;
@@ -1045,7 +1126,7 @@ function triggerJackpot(){
 }
 function closeOverlay(){
   sfx.dismiss();
-  $('frame').classList.remove('over');
+  $('frame').classList.remove('over'); ending=false;
   $('scrim').className='scrim'; pos=0; setMult(0,false); hitShake=0; camBlurT=0; setIdleUI();
 }
 
@@ -1067,13 +1148,13 @@ function saveSeed(){const v=$('csIn').value.trim();if(v)clientSeed=v;closeModal(
 function openHelp(){
   sfx.card(true); $('modal').classList.add('show');
   $('mcard').innerHTML=`<h2>HOW TO PLAY · DEEPER</h2>
-    <p>① Pick your <b>bet</b> with − and +, or tap the amount to choose from the full list. Then tap <b>PLAY</b>.</p>
-    <p>② Tap <b>GO DEEPER</b> to run to the next room. Every room you pass makes your treasure bigger.</p>
-    <p>③ Tap <b>ESCAPE</b> to keep your treasure. If the vault falls down while you are inside, you lose your bet.</p>
-    <p>➕ Tap <b>+ BET 2</b> to place a second bet on the same round. Each bet has its own <b>TAKE</b> button, so you can take one out early and let the other go deeper. A bet still inside when the vault falls is lost.</p>
+    <p>① Pick your <b>bet</b> with − and +, the quick amounts under it, or tap the amount to choose or type any stake. Then tap the green <b>BET</b> button.</p>
+    <p>② Tap <b>DEEPER</b> to run to the next room. Every room you pass makes your treasure bigger.</p>
+    <p>③ Tap the green <b>CASH OUT</b> button to escape and keep your treasure. If the vault falls down while you are inside, you lose your bet.</p>
+    <p>➕ Tap <b>+ BET 2</b> to place a second bet on the same round. Each bet has its own <b>CASH OUT</b> button, so you can cash one out early and let the other go deeper. A bet still inside when the vault falls is lost.</p>
     <p>④ The chance of the vault falling is the <b>same in every room: 18%</b>. It never gets more or less likely. The biggest prize is <b>8,939x</b> your bet, after 46 rooms.</p>
-    <p>⑤ RTP 97%. 0.1% of every bet feeds the <b>Pharaoh's Jackpot</b>, which can hit on any GO DEEPER tap.</p>
-    <p style="color:#8adfff">Demo with fun credits (auto-tops-up). Keys: Space=play / go deeper · Enter=escape · T=turbo.</p>
+    <p>⑤ RTP 97%. 0.1% of every bet feeds the <b>Pharaoh's Jackpot</b>, which can hit on any DEEPER tap.</p>
+    <p style="color:#8adfff">Demo with fun credits (auto-tops-up). Keys: Space=bet / go deeper · Enter=cash out everything · T=turbo.</p>
     <button class="mclose" onclick="closeModal()">GOT IT</button>`;
 }
 
@@ -1090,7 +1171,10 @@ function pushFeed(name,m,win,perfect,deathCh,jpWon){
   el.innerHTML=`<div><span class="n">${name}</span><span class="t">${t}</span></div>${right}`;
   list.prepend(el); while(list.children.length>7)list.removeChild(list.lastChild);
 }
-function botFeed(){if(HAS_AUDIO())AUDIO.feedTick();const name=NAMES[Math.floor(Math.random()*NAMES.length)];if(Math.random()<0.62){const m=1+Math.random()*Math.random()*40;pushFeed(name,m,true,false);}else pushFeed(name,0,false,false,Math.ceil(Math.random()*12));}
+function botFeed(){if(HAS_AUDIO())AUDIO.feedTick();const name=NAMES[Math.floor(Math.random()*NAMES.length)];
+  // 60% of the other players are trapped. The rest escape at a real multiplier of the ladder, most of them after a few rooms.
+  if(Math.random()<0.40){let n=1;while(n<24&&Math.random()<0.72)n++;pushFeed(name,mul(n),true,false);}
+  else{let d=1;while(d<24&&Math.random()<0.82)d++;pushFeed(name,0,false,false,d);}}
 
 //============ LOADING SCREEN ============
 // Up from the first paint. The bar follows the real download of the 3D files (scene3d.js reports it); when the
@@ -1115,30 +1199,29 @@ $('ldEnter').onclick=ldEnter;
 $('deeperBtn').onclick=()=>inRound?goDeeper():enterVault();
 $('escapeBtn').onclick=()=>{if(!$('escapeBtn').classList.contains('dim'))doEscape(false);else sfx.denied();};
 // Draw the bet panels for where the round is. With two bets in a round, each panel turns into that bet's own
-// TAKE button; the big ESCAPE button always takes everything that is still inside.
+// CASH OUT button for the round (the Enter key cashes out everything still inside).
 function refreshBets(){
   const dual=bets[1].on, m=pos>0?mul(pos):1;
   betIdx=bets[0].idx;
   bets.forEach((b,i)=>{ const el=$('bet'+i);
     el.classList.toggle('off',!b.on);
     $('betVal'+i).textContent=stakeText(b);
-    el.classList.toggle('live',inRound&&dual&&b.live);
-    el.classList.toggle('took',inRound&&dual&&b.on&&!b.live);
-    el.classList.toggle('dim',inRound&&!dual);
+    el.classList.toggle('live',inRound&&b.live);
+    el.classList.toggle('took',inRound&&b.on&&!b.live);
+    $('takeLbl'+i).textContent=dual?'CASH OUT '+(i+1):'CASH OUT';
     $('take'+i).classList.toggle('dim',pos===0);
     $('takeSub'+i).textContent=fmt(stakeOf(b)*m);
     $('tookVal'+i).textContent='✓ '+fmt(b.took);
   });
-  $('betCap0').textContent=(dual?'BET 1':'BET')+' ▾';
   $('addBet').classList.toggle('hide',dual||inRound);
-  if(!inRound){ const t=roundStake(); $('deeperSub').textContent=`BET €${Number.isInteger(t)?t:t.toFixed(2)}`; return; }
+  if(!inRound){ const t=roundStake(); $('deeperSub').textContent=`€${Number.isInteger(t)?t:t.toFixed(2)}`+(dual?' · 2 BETS':''); return; }
   $('escapeBtn').firstChild.textContent=liveBets().length>1?'ESCAPE ALL':'ESCAPE';
   $('escapeBtn').classList.toggle('dim',pos===0);
   $('escapeSub').textContent=pos===0?'TAKE THE TREASURE':'TAKE '+fmt(liveStake()*m);
-  $('pwin').textContent=fmt(liveStake()*m);
+  $('pwin').textContent=fmt(liveStake()*m); $('winbox').classList.toggle('solo',!dual);
 }
 function refreshBet(){ refreshBets(); }
-function stepBet(i,d){ if(inRound) return sfx.denied(); const b=bets[i]; let was=b.idx;
+function stepBet(i,d){ if(inRound) return sfx.denied(); const b=bets[i]; let was=b.idx; b.lastChip=0;
   if(b.custom!=null){   // from a typed amount, − and + go to the next ladder step below or above it
     const v=b.custom; b.custom=null; const k=d>0?BETS.findIndex(x=>x>v):BETS.map(x=>x<v).lastIndexOf(true); b.idx=k<0?(d>0?BETS.length-1:0):k; was=-1;
   } else b.idx=Math.max(0,Math.min(BETS.length-1,b.idx+d));
@@ -1161,13 +1244,20 @@ function openBetPicker(i){
 const BET_MIN=1, BET_MAX=1000;
 function typeBet(i){ const v=Math.round(parseFloat($('betIn').value)*100)/100;
   if(!isFinite(v)||v<BET_MIN||v>BET_MAX){ sfx.denied(); $('betErr').textContent=`Enter an amount from €${BET_MIN} to €${BET_MAX}.`; return; }
-  const b=bets[i], k=BETS.indexOf(v);
-  if(k>=0){ b.custom=null; b.idx=k; } else { b.custom=v; b.idx=nearBet(v); }
+  const b=bets[i]; b.lastChip=0; setStake(i,v);
   HAS_AUDIO()?AUDIO.bet(b.idx,BETS.length-1,true):sfx.tap(); refreshBets(); $('modal').classList.remove('show'); }
 // the ladder step closest to an amount (for half and double)
 function nearBet(v){ let best=0; BETS.forEach((x,k)=>{ if(Math.abs(x-v)<Math.abs(BETS[best]-v)) best=k; }); return best; }
-function pickBet(i,k){ const b=bets[i], was=b.idx; b.custom=null; b.idx=Math.max(0,Math.min(BETS.length-1,k));
+function pickBet(i,k){ const b=bets[i], was=b.idx; b.custom=null; b.lastChip=0; b.idx=Math.max(0,Math.min(BETS.length-1,k));
   HAS_AUDIO()?AUDIO.bet(b.idx,BETS.length-1,true):sfx.tap(); refreshBets(); $('modal').classList.remove('show'); }
+// any amount in cents inside the limits: a ladder step if it is one, otherwise a custom stake
+function setStake(i,v){ const b=bets[i]; v=Math.max(BET_MIN,Math.min(BET_MAX,Math.round(v*100)/100)); const k=BETS.indexOf(v);
+  if(k>=0){ b.custom=null; b.idx=k; } else { b.custom=v; b.idx=nearBet(v); } }
+// quick amounts under the stepper: the first tap sets that amount, tapping the same one again adds it on
+function chipBet(i,v){ if(inRound) return sfx.denied(); const b=bets[i], was=stakeOf(b);
+  setStake(i, b.lastChip===v ? was+v : v); b.lastChip=v;
+  if(stakeOf(b)===was&&was>=BET_MAX) sfx.denied(); else HAS_AUDIO()?AUDIO.bet(b.idx,BETS.length-1,true):sfx.tap(); refreshBets(); }
+document.querySelectorAll('.bq button').forEach(el=>el.onclick=()=>chipBet(+el.dataset.bet,+el.dataset.q));
 document.querySelectorAll('.bv[data-pick]').forEach(el=>el.onclick=()=>openBetPicker(+el.dataset.pick));
 $('addBet').onclick=()=>{ if(inRound) return sfx.denied(); bets[1].on=true; bets[1].idx=bets[0].idx; bets[1].custom=bets[0].custom; sfx.toggle(true); refreshBets(); };
 $('delBet').onclick=()=>{ if(inRound) return sfx.denied(); bets[1].on=false; sfx.toggle(false); refreshBets(); };
@@ -1183,7 +1273,7 @@ $('modal').onclick=e=>{if(e.target===$('modal'))closeModal();};
 document.addEventListener('keydown',e=>{
   if(LOADING){ if(e.code==='Space'||e.code==='Enter'){ ldEnter(); e.preventDefault(); } return; }
   if(e.target&&e.target.tagName==='INPUT') return;   // typing in a field (bet amount, client seed) must never play the game
-  if($('scrim').classList.contains('show')){if(e.code==='Space'||e.code==='Enter'){closeOverlay();e.preventDefault();}return;}
+  if($('scrim').classList.contains('show')){if(e.code==='Space'||e.code==='Enter'){if(!e.repeat)closeOverlay();e.preventDefault();}return;}
   if(e.code==='Space'){inRound?goDeeper():enterVault();e.preventDefault();}
   else if(e.code==='Enter'){if(!$('escapeBtn').classList.contains('dim')&&inRound)doEscape(false);else if(inRound)sfx.denied();e.preventDefault();}
   else if(e.key==='t'||e.key==='T'){turbo=!turbo;sfx.toggle(turbo);toast('Turbo '+(turbo?'ON':'OFF'));}
