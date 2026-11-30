@@ -683,6 +683,39 @@
     .plaque .cap{font-size:.52rem;letter-spacing:1.5px;white-space:nowrap}
     .steps{top:70px}
   }
+  /* ---------- readable buttons: bigger labels in the buttons' original colours and gloss ---------- */
+  .lv{color:#f3e6c2}
+  .levels.locked .lv:not(.sel){opacity:.5}
+  #steps i{color:#f3e6c2}
+  #steps i:nth-child(n+4){opacity:.85}
+  #steps i:nth-child(n+5){opacity:.7}
+  @media (orientation:portrait) and (max-width:700px){
+    .abtn,.gbtn{padding:4px 6px 7px;font-size:1.2rem;letter-spacing:1.5px}
+    .abtn small,.gbtn small{font-size:.76rem;letter-spacing:.3px}
+    .abtn.betmode small{font-size:.95rem}
+    .betbox.live .take{font-size:.76rem;letter-spacing:1px;padding:2px 6px 4px}
+    .betbox .take small{font-size:1.18rem}
+    .lv{height:28px;font-size:.7rem;letter-spacing:.2px}
+    #steps i{height:24px;font-size:.68rem;min-width:56px}
+    .betbox .bq button{font-size:.8rem}
+    .addbet{font-size:.76rem}
+    .fi .n,.fi .r{font-size:.66rem}
+    .pill .k{font-size:.44rem}
+    .plaque .cap{font-size:.56rem}
+    .actions{bottom:calc(68px + var(--sab))}
+    .bets{bottom:calc(147px + var(--sab))}
+    .hz{bottom:calc(224px + var(--sab))}
+    .toast{bottom:calc(260px + var(--sab))}
+  }
+  @media (orientation:landscape) and (max-height:500px){
+    .abtn,.gbtn{font-size:1.1rem}
+    .abtn small,.gbtn small{font-size:.7rem}
+    .abtn.betmode small{font-size:.88rem}
+    .betbox.live .take{font-size:.74rem}
+    .betbox .take small{font-size:1.12rem}
+    .lv{font-size:.66rem;height:24px}
+    #steps i{font-size:.66rem}
+  }
 </style>
 </head>
 <body>
