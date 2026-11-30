@@ -24,6 +24,10 @@
     wood: ['impactPlank_medium_000'],
     coin: ['chips-collide-1', 'chips-collide-2', 'chips-collide-3', 'chips-collide-4', 'chip-lay-1', 'chip-lay-2', 'chip-lay-3'],
     coins: ['handleCoins', 'handleCoins2', 'chips-stack-1', 'chips-stack-2', 'chips-stack-3'],
+    // real coins: a pile landing (splash), handfuls (several), and four lengths of coins pouring
+    splash: ['coins/Coins_Pouring_02.mp3', 'coins/Coins_Pouring_10.mp3'], splash2: ['coins/coinsplash.ogg'],
+    several: ['coins/Coins_Several_01.mp3', 'coins/Coins_Several_02.mp3', 'coins/Coins_Several_04.mp3', 'coins/Coins_Several_05.mp3', 'coins/Coins_Several_09.mp3', 'coins/Coins_Several_11.mp3'],
+    pour0: ['coins/Coins_Pouring_13.mp3'], pour1: ['coins/Coins_Pouring_05.mp3'], pour2: ['coins/Coins_Pouring_06.mp3'], pour3: ['coins/Coins_Pouring_08.mp3'],
     latch: ['metalLatch'], door: ['doorOpen_1'], creak: ['creak1', 'creak2', 'creak3'], cloth: ['cloth1', 'cloth2', 'cloth3'],
     click: ['click_001'], click2: ['click_002'], select: ['select_001'], sw: ['switch_001'], toggle: ['toggle_001'],
     confirm: ['confirmation_001'], error: ['error_001'], uiTick: ['tick_001'], open: ['open_001'], close: ['close_001'],
@@ -43,16 +47,26 @@
     if (ctx || !AC) return;
     ctx = new AC();
     comp = ctx.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 4; comp.attack.value = .004; comp.release.value = .2;
-    master = ctx.createGain(); master.gain.value = muted ? 0 : .9; master.connect(comp).connect(ctx.destination);
-    meter = ctx.createAnalyser(); meter.fftSize = 2048; comp.connect(meter);   // level meter for _meter(), not heard
+    // a limiter after the compressor: the collapse and the big wins hit hard, and this keeps them from going over full level and distorting
+    const lim = ctx.createDynamicsCompressor(); lim.threshold.value = -5; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = .001; lim.release.value = .09;
+    master = ctx.createGain(); master.gain.value = muted ? 0 : .9; master.connect(comp).connect(lim).connect(ctx.destination);
+    meter = ctx.createAnalyser(); meter.fftSize = 2048; lim.connect(meter);   // level meter for _meter(), not heard
     for (const [name, v] of [['ui', .5], ['sfx', .85], ['hit', .6], ['win', .85], ['amb', .55], ['music', .45]]) { bus[name] = ctx.createGain(); bus[name].gain.value = v; bus[name].connect(master); }
+    // the tomb's echo: a stone room made from decaying noise. The collapse goes into it hard, the coins a little.
+    try {
+      const rev = ctx.createConvolver(), sr = ctx.sampleRate, len = (sr * 2.6) | 0, ir = ctx.createBuffer(2, len, sr);
+      for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); let lp = 0; for (let i = 0; i < len; i++) { const t = i / len; lp += ((Math.random() * 2 - 1) - lp) * (.55 - .42 * t); d[i] = lp * Math.pow(1 - t, 2.4); } }
+      rev.buffer = ir; const out = ctx.createGain(); out.gain.value = .5; rev.connect(out).connect(master);
+      for (const [name, send] of [['hit', .42], ['win', .13]]) { const g = ctx.createGain(); g.gain.value = send; bus[name].connect(g).connect(rev); }
+    } catch (e) { /* no convolver: the sounds simply play dry */ }
     load();
+    setTimeout(makeTings, 1500);   // build the coin sounds while nothing is happening, not at the moment of a win
   }
   async function load() {
     const all = [...new Set(Object.values(FILES).flat())];
     await Promise.all(all.map(async f => {
       try {
-        const data = await (await fetch(DIR + f + '.ogg')).arrayBuffer();
+        const data = await (await fetch(DIR + (f.includes('.') ? f : f + '.ogg'))).arrayBuffer();
         buf[f] = await new Promise((ok, no) => { const p = ctx.decodeAudioData(data, ok, no); if (p && p.catch) p.catch(no); });
       } catch (e) { /* this browser cannot decode the file: the synthesized layer of each event still plays */ }
     }));
@@ -142,9 +156,76 @@
 
   // ---------- win motifs ----------
   function pluck(i, at, vol = .2, dur = .5) { tone(note(i), dur, { type: 'triangle', vol, at }); tone(note(i) * 2, dur * .6, { type: 'sine', vol: vol * .35, at, detune: 6 }); }
-  function coinsBurst(n, span, at = 0) {
-    for (let i = 0; i < n; i++) { const t = at + Math.pow(Math.random(), 1.4) * span; if (!play('coin', { vol: rnd(.25, .55), rate: rnd(1.1, 1.7), at: t, pan: rnd(-.8, .8) })) tone(rnd(2400, 4200), .07, { type: 'sine', vol: .05, at: t }); }
-    play('coins', { vol: .55, at: at + .05 }); play('coins', { vol: .45, at: at + span * .45, rate: 1.15 });
+  // Coins. Each "ting" is a small metal disc ringing: a few partials that are not in tune with each other, dying fast,
+  // with the click of metal on metal at the front. Ten of them are computed once and then played like samples.
+  let tings = null;
+  function makeTings() {
+    if (tings || !ctx) return; tings = []; const sr = ctx.sampleRate;
+    for (let v = 0; v < 10; v++) {
+      const len = (sr * .42) | 0, b = ctx.createBuffer(1, len, sr), d = b.getChannelData(0), f0 = 3100 + v * 340 + Math.random() * 220;
+      const parts = [[1, 1, 17], [1.513, .62, 23], [2.27, .46, 31], [2.94, .3, 42], [4.12, .18, 58]].map(([r, amp, dec]) => [f0 * r * (1 + (Math.random() - .5) * .012), amp, dec, Math.random() * 6.2832]).filter(q => q[0] < sr * .45);
+      for (let i = 0; i < len; i++) { const t = i / sr; let x = 0; for (const [f, amp, dec, ph] of parts) x += amp * Math.exp(-dec * t) * Math.sin(6.2832 * f * t + ph);
+        if (t < .004) x += (Math.random() * 2 - 1) * (1 - t / .004) * 1.3;
+        d[i] = x * Math.min(1, t / .0005) * .3; }
+      tings.push(b);
+    }
+  }
+  function ting(at, vol, pan, rate) {
+    if (!ctx || !tings) return; const s = ctx.createBufferSource(); s.buffer = tings[(Math.random() * tings.length) | 0]; s.playbackRate.value = rate;
+    const g = ctx.createGain(); g.gain.value = vol; let out = g; if (ctx.createStereoPanner) { const pn = ctx.createStereoPanner(); pn.pan.value = pan; g.connect(pn); out = pn; }
+    s.connect(g); out.connect(bus[defBus]); s.start(now() + Math.max(0, at));
+  }
+  // A long recording (coins pouring) played from `offset` for `dur` seconds, faded in and out. The ones still
+  // sounding are remembered so a new round or a collapse can fade them away.
+  let pours = [];
+  function pour(name, { vol = 1, at = 0, offset = 0, dur = 2, pan = 0, rate = 1, fadeOut = .6 } = {}) {
+    if (!ctx) return false; const list = (FILES[name] || []).filter(f => buf[f]); if (!list.length) return false;
+    const b = buf[list[(Math.random() * list.length) | 0]], t = now() + at, d = Math.min(dur, (b.duration - offset) / rate);
+    const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = b; s.playbackRate.value = rate;
+    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + .04); g.gain.setValueAtTime(vol, t + Math.max(.05, d - fadeOut)); g.gain.exponentialRampToValueAtTime(.0001, t + d);
+    let out = g; if (pan && ctx.createStereoPanner) { const pn = ctx.createStereoPanner(); pn.pan.value = pan; g.connect(pn); out = pn; }
+    s.connect(g); out.connect(bus[defBus]); s.start(t, offset); s.stop(t + d + .05);
+    const item = { g, end: t + d }; pours.push(item); pours = pours.filter(x => x.end > now() - .1); return true;
+  }
+  // A new round or a collapse ends a win that is still sounding: the pours fade, and the whole win bus closes so the
+  // coins already scheduled after this moment stay silent. The next win opens the bus again.
+  function stopPours(fade = .18) {
+    if (!ctx) return; const t = now();
+    for (const x of pours) if (x.end > t) { try { x.g.gain.cancelScheduledValues(t); x.g.gain.setTargetAtTime(.0001, t, fade / 3); } catch (e) { } }
+    pours = []; try { bus.win.gain.cancelScheduledValues(t); bus.win.gain.setTargetAtTime(.0001, t, fade / 3); } catch (e) { }
+  }
+  /**
+   * The win. level 0..3 = the game mode it was won on (EASY, MEDIUM, HARD, HARDCORE): a riskier mode gets a bigger,
+   * longer pour. A hard splash as the pile lands, then real coins pouring without a break for `len` seconds,
+   * with handfuls landing on top and a bright ring over it.
+   */
+  const WIN_LEN = [2.0, 3.4, 4.9, 6.6];
+  function coinsWin(level, at = 0) {
+    makeTings(); const L = Math.max(0, Math.min(3, level | 0)), len = WIN_LEN[L], punch = [.8, 1, 1.15, 1.3][L];
+    // the splash
+    play('splash', { vol: [.7, .85, 1, 1][L], at }); play('splash2', { vol: .7 * punch, at: at + .02, pan: .3 }); if (L >= 2) play('splash', { vol: .8, at: at + .09, pan: -.5, rate: .93 });
+    for (let i = 0; i < [6, 9, 13, 17][L]; i++) ting(at + Math.random() * .07, rnd(.4, .75) * punch, rnd(-.9, .9), rnd(.8, 1.25));
+    noise(.14, { vol: .18 * punch, type: 'bandpass', freq: 6500, q: .6, at, attack: .002 }); play('body', { vol: .35 * punch, at, rate: 1.3 });
+    // the pour: one unbroken stream; the two biggest modes get a second stream on the other side
+    pour('pour' + L, { vol: [.8, .9, 1, 1][L], at: at + .08, offset: [0, .5, .4, 1.5][L], dur: len, pan: L >= 2 ? -.3 : 0 });
+    if (L >= 2) pour('pour' + (L - 1), { vol: .6, at: at + .45, offset: .3, dur: len - .5, pan: .45, rate: 1.05 });
+    // handfuls landing on top, and the ring of single coins
+    for (let i = 0; i < [1, 3, 6, 10][L]; i++) play('several', { vol: rnd(.35, .6), at: at + .25 + Math.random() * (len - .8), pan: rnd(-.8, .8), rate: rnd(.92, 1.1) });
+    for (let i = 0; i < [8, 16, 28, 42][L]; i++) { const t = at + .1 + Math.pow(Math.random(), 1.3) * (len - .5); ting(t, rnd(.18, .4) * (1 - .4 * (t - at) / len), rnd(-1, 1), rnd(.75, 1.4)); }
+  }
+  /** n coins over `span` seconds: a hard splash as the first handful lands at once, then a shower that thins out, coins bouncing */
+  function coinsBurst(n, span, at = 0, punch = 1) {
+    makeTings();
+    const hit = Math.min(n, Math.round(6 + n * .22));
+    for (let i = 0; i < hit; i++) ting(at + Math.random() * .07, rnd(.5, .9) * punch, rnd(-.9, .9), rnd(.8, 1.25));
+    noise(.14, { vol: .2 * punch, type: 'bandpass', freq: 6500, q: .6, at, attack: .002 }); noise(.32, { vol: .08 * punch, type: 'highpass', freq: 8000, at: at + .02, attack: .01 });
+    play('body', { vol: .35 * punch, at, rate: 1.3 });                                                    // the weight of the pile landing
+    for (let i = hit; i < n; i++) {
+      const t = at + .06 + Math.pow(Math.random(), 1.8) * span, v = rnd(.25, .6) * (1 - .5 * (t - at) / (span + .1)), pn = rnd(-1, 1), r = rnd(.75, 1.4);
+      ting(t, v, pn, r); if (Math.random() < .45) { const gap = rnd(.05, .11); ting(t + gap, v * .55, pn, r * 1.02); if (Math.random() < .5) ting(t + gap * 1.7, v * .3, pn, r * 1.04); }
+    }
+    for (let i = 0; i < n * .35; i++) play('coin', { vol: rnd(.15, .35), rate: rnd(1.2, 1.8), at: at + Math.pow(Math.random(), 1.5) * span, pan: rnd(-.8, .8) });   // the clack under the ring
+    play('coins', { vol: .75, at: at + .02 }); play('coins', { vol: .6, at: at + span * .35, rate: 1.12 }); if (span > 1.2) play('coins', { vol: .5, at: at + span * .7, rate: .95 });
   }
   function winMotif(mult, at) {
     if (mult < 2) { [7, 9, 11].forEach((n, k) => pluck(n, at + k * .09, .2)); }
@@ -160,6 +241,8 @@
     _stats() { return { state: ctx ? ctx.state : 'none', loaded: Object.keys(buf).length, wanted: new Set(Object.values(FILES).flat()).size, muted, heat, inRound, music: musicEl ? { paused: musicEl.paused, time: musicEl.currentTime, duration: musicEl.duration, error: musicEl.error && musicEl.error.code, gain: musicG.gain.value } : null }; },
     /** testing aid: peak and RMS of the final output over the last ~43 ms, in dBFS */
     _meter() { if (!meter) return null; const d = new Float32Array(meter.fftSize); meter.getFloatTimeDomainData(d); let pk = 0, sq = 0; for (const v of d) { pk = Math.max(pk, Math.abs(v)); sq += v * v; } const db = x => +(20 * Math.log10(Math.max(x, 1e-6))).toFixed(1); return { peak: db(pk), rms: db(Math.sqrt(sq / d.length)) }; },
+    /** testing aid (sounds.html): switch the music off to hear the effects alone */
+    _music(on) { if (ctx) bus.music.gain.setTargetAtTime(on ? .45 : 0, now(), .05); },
     /** call from the first click or key press: browsers keep sound off until the player acts */
     unlock() { boot(); if (!ctx) return; if (ctx.state !== 'running') ctx.resume(); if (!started) { started = true; startBeds(); } },
     setMuted(m) { muted = m; if (ctx) master.gain.setTargetAtTime(m ? 0 : .9, now(), .03); },
@@ -181,7 +264,7 @@
     dismiss() { A.tap(); },
 
     /** PLAY: the stake is committed — a stone latch, the torch flares */
-    roundStart() { play('latch', { vol: .5, rate: .8 }); play('door', { vol: .25, rate: .7, at: .05 }); tone(ROOT / 2, .5, { type: 'sawtooth', vol: .05, slide: ROOT / 2 * 1.5 }); noise(.5, { vol: .07, type: 'bandpass', freq: 500, sweep: 1400, attack: .05 }); },
+    roundStart() { stopPours(); play('latch', { vol: .5, rate: .8 }); play('door', { vol: .25, rate: .7, at: .05 }); tone(ROOT / 2, .5, { type: 'sawtooth', vol: .05, slide: ROOT / 2 * 1.5 }); noise(.5, { vol: .07, type: 'bandpass', freq: 500, sweep: 1400, attack: .05 }); },
     /** GO DEEPER pressed: immediate confirm, then the run */
     deeperPress() { play('select', { vol: .65, to: 'ui' }); play('cloth', { vol: .3 }); noise(.35, { vol: .06, type: 'bandpass', freq: 700, sweep: 1600, attack: .08 }); },
     step() { if (!play('step', { vol: rnd(.3, .42), rate: rnd(.92, 1.08) })) tone(170, .06, { type: 'sine', vol: .1, slide: 90 }); },
@@ -193,32 +276,53 @@
     /** the vault comes down. cardAt = seconds until the result card appears */
     collapse(cardAt = 1.75) {
       if (!ctx) return;
-      collapsedUntil = now() + 6; outcomeUntil = now() + cardAt + 1; applyBeds(.15); defBus = 'hit';
-      play('rock', { vol: .9, rate: .55 }); noise(.25, { vol: .35, type: 'highpass', freq: 1800, attack: .003 });                 // the crack
-      tone(72, 1.3, { type: 'sine', vol: .5, slide: 26, at: .08 }); noise(1.6, { vol: .5, freq: 220, sweep: 60, at: .08 });        // the boom
-      for (const [t, r] of [[.45, .5], [.7, .42], [.95, .55], [1.2, .4], [1.5, .48], [1.85, .44], [2.2, .5]]) { play('rock', { vol: rnd(.5, .8), rate: r, at: t, pan: rnd(-.7, .7) }); play('thud', { vol: .5, rate: rnd(.5, .7), at: t }); tone(rnd(46, 62), .35, { type: 'sine', vol: .28, slide: 30, at: t }); }
-      noise(2.6, { vol: .16, type: 'bandpass', freq: 2400, q: .5, sweep: 900, at: .3, attack: .3 });                                // debris and dust
+      stopPours(); collapsedUntil = now() + 6; outcomeUntil = now() + cardAt + 1; applyBeds(.15); defBus = 'hit';
+      bus.hit.gain.setValueAtTime(.72, now());
+      // a low tone pushed through distortion: the weight is felt on big speakers and still heard on a phone
+      const shaped = (freq, slideTo, dur, vol, at, drive) => {
+        const t = now() + at, o = ctx.createOscillator(), pre = ctx.createGain(), ws = ctx.createWaveShaper(), g = ctx.createGain(), c = new Float32Array(1024);
+        for (let i = 0; i < 1024; i++) c[i] = Math.tanh((i / 512 - 1) * drive); ws.curve = c;
+        o.type = 'sine'; o.frequency.setValueAtTime(freq, t); o.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
+        pre.gain.setValueAtTime(1, t); pre.gain.exponentialRampToValueAtTime(.05, t + dur);
+        g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + .01); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+        o.connect(pre).connect(ws).connect(g).connect(bus.hit); o.start(t); o.stop(t + dur + .05);
+      };
+      // the crack: stone splitting overhead
+      play('rock', { vol: 1, rate: .5 }); play('rock', { vol: .8, rate: .72, at: .03, pan: -.5 });
+      noise(.12, { vol: .7, type: 'highpass', freq: 2200, attack: .001 }); noise(.3, { vol: .4, type: 'bandpass', freq: 1100, q: .8, attack: .002 }); shaped(190, 45, .22, .55, 0, 8);
+      // the boom: the ceiling lets go
+      shaped(62, 24, 1.9, .75, .07, 5); shaped(96, 34, 1.1, .4, .1, 9);
+      noise(2.2, { vol: .7, freq: 700, sweep: 90, at: .07, attack: .02 }); noise(1.4, { vol: .38, type: 'bandpass', freq: 320, q: .9, at: .07, attack: .02 });
+      // the fall: blocks landing, thick at first, then spaced out
+      for (const t0 of [.3, .42, .55, .66, .8, .92, 1.05, 1.22, 1.4, 1.55, 1.75, 1.95, 2.2, 2.5, 2.85, 3.2]) {
+        const t = t0 + rnd(-.04, .04), big = Math.random() < .45, v = (big ? rnd(.75, 1) : rnd(.45, .7)) * (1 - .35 * t0 / 3.2);
+        play('rock', { vol: v, rate: big ? rnd(.34, .48) : rnd(.5, .72), at: t, pan: rnd(-.8, .8) }); play('thud', { vol: v * .6, rate: rnd(.45, .7), at: t });
+        noise(big ? .16 : .09, { vol: v * .3, type: 'bandpass', freq: rnd(900, 2600), q: .7, at: t, attack: .002 }); if (big) shaped(rnd(52, 70), 28, .4, .38 * v, t, 6);
+      }
+      // rubble sliding and small stones skittering
+      for (let i = 0; i < 22; i++) { const t = .5 + Math.pow(Math.random(), .8) * 3.2; play('rock', { vol: rnd(.12, .3) * (1 - .5 * (t - .5) / 3.2), rate: rnd(1.3, 2.4), at: t, pan: rnd(-1, 1) }); }
+      noise(3.2, { vol: .2, type: 'bandpass', freq: 2400, q: .5, sweep: 800, at: .25, attack: .25 });
       play('body', { vol: .6, at: .55 }); play('wood', { vol: .4, at: .78, rate: .8 }); play('tick', { vol: .25, at: .95, rate: .7 });   // he falls; the torch clatters
-      noise(2.2, { vol: .05, type: 'highpass', freq: 5000, at: 2.2, attack: .6 });                                                  // dust settling
+      noise(2.6, { vol: .07, type: 'highpass', freq: 5000, at: 2.4, attack: .7 });                                                  // dust settling
       tone(196, .5, { type: 'sine', vol: .12, slide: 147, at: cardAt });                                                           // the result: one plain low tone
       defBus = 'sfx';
       setTimeout(() => applyBeds(1.5), 6100);
     },
     /**
-     * ESCAPE pressed. The celebration is chosen from what he actually takes home:
-     * more than the stake -> motif and coins scaled to the multiple; at or below the stake -> a plain tone only.
+     * ESCAPE pressed. A celebration plays only if he takes home more than the stake; at or below it, a plain tone.
+     * Its size follows the game mode (level 0..3 = EASY..HARDCORE), not the multiplier.
      */
-    escape(ret, stake, cardAt = .95) {
+    escape(ret, stake, cardAt = .95, level = 1) {
       if (!ctx) return;
       play('confirm', { vol: .5, to: 'ui' });
       if (!(ret > stake)) { outcomeUntil = now() + cardAt + .5; tone(note(4), .25, { type: 'sine', vol: .12, at: cardAt }); return; }
       pluck(7, 0, .14, .3);                                              // the ladder comes home to its root note: wins only
-      const m = ret / stake, tier = m < 2 ? 0 : m < 10 ? 1 : m < 50 ? 2 : 3;
-      outcomeUntil = now() + cardAt + [.6, 1.2, 2.2, 3.4][tier];
-      if (tier >= 2) duck(cardAt + [0, 0, 2.2, 3.4][tier]);            // big wins get the room to themselves
-      bus.win.gain.setValueAtTime([.5, .68, .85, 1][tier], now()); defBus = 'win';
-      coinsBurst([10, 22, 40, 60][tier], [.7, 1.1, 1.5, 2.2][tier], .12);
-      winMotif(m, cardAt);
+      const L = Math.max(0, Math.min(3, level | 0)), len = WIN_LEN[L];
+      outcomeUntil = now() + Math.max(cardAt + [.6, 1.2, 2.2, 3.4][L], len + .2);
+      duck(len + .3);                                                    // the music steps back while the coins pour
+      bus.win.gain.setValueAtTime([.88, 1, 1.12, 1.2][L], now()); defBus = 'win';
+      coinsWin(L, .1);
+      winMotif([1.5, 5, 30, 200][L], cardAt);                            // the melody grows with the mode as well
       defBus = 'sfx';
     },
     /**

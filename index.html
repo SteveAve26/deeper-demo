@@ -980,8 +980,8 @@ const sfx={
   enter:()=>HAS_AUDIO()?AUDIO.roundStart():beep(300,.2,'sawtooth',.16,460),
   // the win sound is chosen from what is actually paid against the stake (see audio.js)
   take:()=>HAS_AUDIO()?AUDIO.take(roundTook(),roundStake()):beep(700,.07,'triangle',.12),
-  escape:()=>{ if(HAS_AUDIO()) return AUDIO.escape(roundTook(),roundStake(),S3D()?.95:0); beep(523,.12,'triangle',.2);setTimeout(()=>beep(659,.12,'triangle',.2),90);setTimeout(()=>beep(784,.22,'triangle',.22),180);},
-  perfect:()=>{ if(HAS_AUDIO()) return AUDIO.escape(roundTook(),roundStake(),S3D()?.95:0); [659,784,988,1319].forEach((f,i)=>setTimeout(()=>beep(f,.12,'triangle',.23),i*80));},
+  escape:()=>{ if(HAS_AUDIO()) return AUDIO.escape(roundTook(),roundStake(),S3D()?.95:0,vaultIdx); beep(523,.12,'triangle',.2);setTimeout(()=>beep(659,.12,'triangle',.2),90);setTimeout(()=>beep(784,.22,'triangle',.22),180);},
+  perfect:()=>{ if(HAS_AUDIO()) return AUDIO.escape(roundTook(),roundStake(),S3D()?.95:0,vaultIdx); [659,784,988,1319].forEach((f,i)=>setTimeout(()=>beep(f,.12,'triangle',.23),i*80));},
   collapse:()=>{ if(HAS_AUDIO()) return AUDIO.collapse(S3D()?1.75:.56); noise(.7,.45);beep(120,.6,'sawtooth',.28,38);},
   denied:()=>HAS_AUDIO()?AUDIO.denied():beep(180,.09,'square',.08),
   card:(open)=>HAS_AUDIO()?AUDIO.card(open):beep(open?520:390,.06,'triangle',.1),
