@@ -620,26 +620,69 @@
   @media (orientation:landscape) and (max-height:500px){
     .feed{top:62px;left:18px;width:160px}
   }
-  /* ---------- glass buttons: DEEPER and CASH OUT are see-through, tinted in their own colour, so the scene shows behind them ---------- */
-  .abtn,.betbox.live{-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
-  .abtn{background:linear-gradient(180deg,rgba(255,224,102,.40) 0%,rgba(244,181,44,.30) 55%,rgba(196,127,18,.36) 100%);border-color:rgba(255,215,90,.95);
-    color:#fff6d6;text-shadow:0 2px 4px rgba(0,0,0,.85);box-shadow:0 0 0 1px rgba(255,240,176,.4) inset,0 8px 20px rgba(0,0,0,.4)}
-  .abtn small{color:#ffe9a8}
-  .abtn::before,.betbox.live::before{opacity:.35}
-  .abtn:active{transform:translateY(3px);box-shadow:0 0 0 1px rgba(255,240,176,.4) inset,0 3px 8px rgba(0,0,0,.4)}
-  .abtn.breathe{animation:glassgold 1.7s infinite}
-  @keyframes glassgold{50%{box-shadow:0 0 0 1px rgba(255,240,176,.4) inset,0 8px 20px rgba(0,0,0,.4),0 0 30px rgba(255,205,70,.65)}}
-  /* BET stays solid green: it is the one button that must stand out before the round */
-  .abtn.betmode{text-shadow:0 1px 0 rgba(255,255,255,.35);-webkit-backdrop-filter:none;backdrop-filter:none}
-  .abtn.betmode::before{opacity:1}
-  .abtn.betmode.breathe{animation:breatheg 1.7s infinite}
-  .betbox.live{background:linear-gradient(180deg,rgba(164,240,106,.40) 0%,rgba(85,187,58,.30) 55%,rgba(47,138,37,.38) 100%);border-color:rgba(164,240,106,.95);
-    box-shadow:0 0 0 1px rgba(200,250,154,.4) inset,0 8px 20px rgba(0,0,0,.4)}
-  .betbox.live:active{transform:translateY(3px);box-shadow:0 0 0 1px rgba(200,250,154,.4) inset,0 3px 8px rgba(0,0,0,.4)}
-  .betbox.live .take{color:#f0ffe4;text-shadow:0 2px 4px rgba(0,0,0,.85)}
-  .betbox .take small{color:#fff}
-  .bets.urge .betbox.live{animation:glassurge 1s infinite}
-  @keyframes glassurge{50%{box-shadow:0 0 0 1px rgba(200,250,154,.4) inset,0 8px 20px rgba(0,0,0,.4),0 0 34px rgba(120,235,85,.8);transform:scale(1.03)}}
+  /* ---------- main buttons, solid colours, a size down: BET / DEEPER and CASH OUT.
+     Still at least 48px tall on a phone, with a clear gap between CASH OUT and DEEPER ---------- */
+  .abtn,.gbtn{padding:11px 28px 14px;font-size:1.32rem;min-width:190px;border-radius:18px}
+  .abtn small,.gbtn small{font-size:.74rem}
+  .abtn.betmode small{font-size:.92rem}
+  .betbox.live .take{min-height:60px;padding:5px 10px 8px;font-size:.78rem}
+  .betbox .take small{font-size:1.2rem}
+  @media (orientation:portrait) and (max-width:700px){
+    .abtn,.gbtn{min-width:0;padding:6px 6px 9px;font-size:.95rem;border-radius:15px}
+    .abtn small,.gbtn small{font-size:.6rem;margin-top:0}
+    .abtn.betmode small{font-size:.8rem}
+    .betbox.live .take{min-height:42px;padding:2px 6px 4px;gap:0;font-size:.66rem}
+    .betbox .take small{font-size:1.02rem}
+    .bets{bottom:calc(138px + var(--sab))}
+    .hz{bottom:calc(212px + var(--sab))}
+    .toast{bottom:calc(250px + var(--sab))}
+  }
+  @media (orientation:landscape) and (max-height:500px){
+    .abtn,.gbtn{min-width:132px;padding:6px 14px 9px;font-size:.98rem;border-radius:15px}
+    .abtn small,.gbtn small{font-size:.6rem}
+    .abtn.betmode small{font-size:.8rem}
+    .betbox.live .take{min-height:46px;font-size:.68rem}
+    .betbox .take small{font-size:1.02rem}
+  }
+  /* ---------- wide screens (desktop and phones held sideways): the round plaque sits at the very top, in the same row
+     as the logo and the balance, so the scene below is clear. Long numbers step down a size to stay between them ---------- */
+  .plaque{top:10px;max-width:300px;box-sizing:border-box;overflow:hidden}
+  .plaque[data-x="7"] .x{font-size:2.5rem}
+  .plaque[data-x="8"] .x{font-size:2.2rem}
+  .steps{top:114px}
+  @media (max-width:900px){ .plaque{top:10px} .steps{top:98px} .plaque[data-x="7"] .x{font-size:2.2rem} .plaque[data-x="8"] .x{font-size:1.95rem} }
+  @media (orientation:landscape) and (max-height:500px){
+    .plaque{top:8px;padding:1px 16px 5px;max-width:188px}
+    .plaque::before,.plaque::after{display:none}
+    .plaque .x{font-size:2.1rem;letter-spacing:0;line-height:1.15}
+    .plaque[data-x="6"] .x{font-size:2.1rem}
+    .plaque[data-x="7"] .x{font-size:1.85rem}
+    .plaque[data-x="8"] .x{font-size:1.6rem}
+    .plaque[data-a="14"] .amt{font-size:.9rem}
+    .plaque .cap{white-space:nowrap;letter-spacing:2px}
+    .steps{top:70px}
+  }
+  /* ---------- upright phones, top of the screen: logo and feed on the left, the round plaque in the middle right at the top,
+     the three icons on the right with the balance under them. Long numbers on the plaque step down a size so it
+     always fits between the logo and the icons ---------- */
+  @media (orientation:portrait) and (max-width:700px){
+    .topright{left:auto;right:10px;width:107px;flex-wrap:wrap;justify-content:flex-end;gap:4px}
+    .topright .ico{order:0;width:33px;height:33px}
+    .topright .pill{order:2;flex:0 0 100%;box-sizing:border-box;text-align:center;padding:3px 4px 4px}
+    .pill .v{font-size:.68rem;letter-spacing:0}
+    .pill .k{font-size:.38rem;letter-spacing:1px}
+    .plaque{top:8px;padding:1px 9px 5px;max-width:130px;box-sizing:border-box;overflow:hidden}
+    .plaque::before,.plaque::after{display:none}
+    .plaque .x{font-size:1.8rem;letter-spacing:0;line-height:1.15}
+    .plaque[data-x="6"] .x{font-size:1.66rem}
+    .plaque[data-x="7"] .x{font-size:1.34rem}
+    .plaque[data-x="8"] .x{font-size:1.16rem}
+    .plaque .amt{font-size:1rem;letter-spacing:0}
+    .plaque[data-a="12"] .amt{font-size:.8rem}
+    .plaque[data-a="14"] .amt{font-size:.7rem}
+    .plaque .cap{font-size:.52rem;letter-spacing:1.5px;white-space:nowrap}
+    .steps{top:70px}
+  }
 </style>
 </head>
 <body>
@@ -1089,7 +1132,7 @@ async function enterVault(){
   bets.forEach(b=>{b.live=b.on;b.took=0;b.tookAt=0;});
   nonce++; await newSeeds(); collapseAt=await drawCollapse();
   inRound=true; pos=0; setRoundUI(); setMult(0,false);
-  $('plaqueCap').textContent='ENTERING THE VAULT'; $('mult').textContent='1.00x'; showWin(fmt(stake));
+  $('plaqueCap').textContent='ENTERING'; $('mult').textContent='1.00x'; showWin(fmt(stake));
   $('deeperBtn').firstChild.textContent='DEEPER'; betAt=performance.now(); $('deeperSub').textContent=`NEXT ROOM · ${mul(1).toFixed(2)}x`;
   refreshBets();
   setScene(SCENES.run,true); updateDanger(); hazardText(); refreshDepthBar();
@@ -1315,6 +1358,10 @@ function drawLevels(){ $('levels').innerHTML=VAULTS.map((v,i)=>`<button class="l
 function setLevel(i){ if(inRound||busy||ending) return sfx.denied(); if(i===vaultIdx) return;
   vaultIdx=i; try{localStorage.setItem('deeper.level',String(i));}catch(e){} sfx.tap(); drawLevels(); refreshBets(); }
 drawLevels();
+// The plaque marks how long its numbers are, so the phone layout can step the type down and keep it between the logo and the icons.
+(function(){ const pl=$('plaque'); const fit=()=>{ const a=$('mult').textContent.length, b=$('plaqueAmt').textContent.length;
+    pl.dataset.x=a>=8?'8':a===7?'7':a===6?'6':''; pl.dataset.a=b>=14?'14':b>=12?'12':''; };
+  new MutationObserver(fit).observe(pl,{childList:true,characterData:true,subtree:true}); fit(); })();
 function stepBet(i,d){ if(inRound) return sfx.denied(); const b=bets[i]; let was=b.idx; b.lastChip=0;
   if(b.custom!=null){   // from a typed amount, − and + go to the next ladder step below or above it
     const v=b.custom; b.custom=null; const k=d>0?BETS.findIndex(x=>x>v):BETS.map(x=>x<v).lastIndexOf(true); b.idx=k<0?(d>0?BETS.length-1:0):k; was=-1;
