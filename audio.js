@@ -104,21 +104,16 @@
     s.connect(f).connect(g).connect(bus[to]); s.start(t); s.stop(t + dur + .05);
   }
 
-  // ---------- beds: torch fire, tomb room tone, the rumble ----------
+  // ---------- beds: the music, and a faint drone when the music cannot play ----------
+  // The continuous noise beds (torch roar, low room air, the rumble that rose with depth) were removed on 2026-11-30:
+  // together they read as a train in the background. The torch keeps its sparse crackles, the tomb its odd creak.
   function startBeds() {
     if (beds || !ctx) return;
     beds = {};
-    // torch: a steady low roar plus irregular crackles
-    { const s = noiseSrc(), f = ctx.createBiquadFilter(), g = ctx.createGain(); f.type = 'bandpass'; f.frequency.value = 420; f.Q.value = .5; g.gain.value = .0001;
-      const lfo = ctx.createOscillator(), lg = ctx.createGain(); lfo.frequency.value = 7.3; lg.gain.value = .035; lfo.connect(lg).connect(g.gain); lfo.start();
-      s.connect(f).connect(g).connect(bus.amb); s.start(); beds.fire = g; }
-    // room tone: very low air, and a faint drone on the game's root note
-    { const s = noiseSrc(), f = ctx.createBiquadFilter(), g = ctx.createGain(); f.type = 'lowpass'; f.frequency.value = 140; g.gain.value = .0001; s.connect(f).connect(g).connect(bus.amb); s.start(); beds.air = g;
-      const d = ctx.createGain(); d.gain.value = .0001; d.connect(bus.music);
+    // a faint drone on the game's root note, heard only if the music track is not playing
+    { const d = ctx.createGain(), tr = ctx.createGain(); d.gain.value = .0001; tr.gain.value = 1; d.connect(tr).connect(bus.music);   // tr: a slow swell that multiplies the drone, so a silent drone stays silent
       for (const [fr, v] of [[ROOT / 4, 1], [ROOT / 4 * 1.5, .5], [ROOT / 2 * 1.002, .25]]) { const o = ctx.createOscillator(), og = ctx.createGain(); o.type = 'sine'; o.frequency.value = fr; og.gain.value = v; o.connect(og).connect(d); o.start(); }
-      const lfo = ctx.createOscillator(), lg = ctx.createGain(); lfo.frequency.value = .09; lg.gain.value = .02; lfo.connect(lg).connect(d.gain); lfo.start(); beds.drone = d; }
-    // rumble: silent at the entrance, rises with depth
-    { const s = noiseSrc(), f = ctx.createBiquadFilter(), g = ctx.createGain(); f.type = 'lowpass'; f.frequency.value = 70; f.Q.value = 1.2; g.gain.value = .0001; s.connect(f).connect(g).connect(bus.amb); s.start(); beds.rumble = g; beds.rumbleF = f; }
+      const lfo = ctx.createOscillator(), lg = ctx.createGain(); lfo.frequency.value = .09; lg.gain.value = .25; lfo.connect(lg).connect(tr.gain); lfo.start(); beds.drone = d; }
     startMusic(); applyBeds(1.5); crackle(); detail();
   }
   let musicEl = null, musicG = null;
@@ -137,11 +132,7 @@
   function applyBeds(time = .6) {
     if (!beds) return;
     const t = now(), down = t < collapsedUntil, ducked = t < duckUntil;
-    beds.fire.gain.setTargetAtTime(down ? .02 : .1, t, time);
-    beds.air.gain.setTargetAtTime(inRound ? .5 : .32, t, time);
     beds.drone.gain.setTargetAtTime(down || musicOn ? .0001 : (inRound ? .075 : .05) * (ducked ? .25 : 1), t, time);
-    beds.rumble.gain.setTargetAtTime(inRound && !down ? .08 + heat * heat * .85 : .0001, t, time);
-    beds.rumbleF.frequency.setTargetAtTime(60 + heat * 90, t, time);
     if (musicG) musicG.gain.setTargetAtTime(down ? .04 : ducked ? .15 : .6, t, down || ducked ? .12 : Math.max(time, 1.2));
   }
   function crackle() {
