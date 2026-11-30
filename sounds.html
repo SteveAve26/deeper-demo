@@ -37,11 +37,11 @@
   <button data-s="w4">Win on HARDCORE<small>about 6.5 seconds, two streams</small></button>
 
   <h2>FOR COMPARISON</h2>
-  <button class="plain" data-s="steps">Footsteps<small>the run to the next room: seven steps</small></button>
+  <button class="plain" data-s="steps">Footsteps<small>boots running on stone, as on the run to the next room</small></button>
   <button class="plain" data-s="even">Cash-out at the stake<small>no win, so no coins: one plain tone</small></button>
   <button class="plain" data-s="music">Music on / off<small>so you can hear the effects alone</small></button>
 </main>
-<script src="audio.js?v=12011300"></script>
+<script src="audio.js?v=12011400"></script>
 <script>
 let musicOff = false;
 const say = t => document.getElementById('state').textContent = t;
@@ -55,7 +55,7 @@ document.querySelectorAll('button').forEach(b => b.onclick = () => {
     else if (s === 'w2') AUDIO.escape(15, 10, .95, 1);
     else if (s === 'w3') AUDIO.escape(15, 10, .95, 2);
     else if (s === 'w4') AUDIO.escape(15, 10, .95, 3);
-    else if (s === 'steps') { for (let i = 0; i < 7; i++) setTimeout(() => AUDIO.step(), i * 170); }
+    else if (s === 'steps') AUDIO.run(1.25);
     else if (s === 'even') AUDIO.escape(10, 10, .95);
     else if (s === 'music') { musicOff = !musicOff; AUDIO._music(!musicOff); say(musicOff ? 'Music off' : 'Music on'); return; }
     say('Playing: ' + b.firstChild.textContent.trim());

@@ -839,7 +839,7 @@
   <div class="rgline">DEMO — fun credits only · Provably Fair · 18+ · RTP 98%</div>
 </div>
 
-<script src="audio.js?v=12011300"></script>
+<script src="audio.js?v=12011400"></script>
 <script type="importmap">{"imports":{"three":"./vendor/three/three.module.min.js"}}</script>
 <script type="module" src="scene3d.js?v=12010900"></script>
 <script>
@@ -1052,6 +1052,9 @@ const HAS_AUDIO = () => !!window.AUDIO;
 const sfx={
   tap:()=>HAS_AUDIO()?AUDIO.tap():beep(660,.06,'square',.1),
   step:()=>HAS_AUDIO()?AUDIO.step():beep(180,.07,'sine',.12,90),
+  // the run to the next room: the real recording of boots on stone if the sound engine has it, single steps otherwise.
+  // Returns a timer to clear when the run ends (0 when the recording plays, as it stops by itself).
+  run:(ms,every)=>{ if(HAS_AUDIO()&&AUDIO.run){ AUDIO.run(ms/1000); return 0; } return setInterval(()=>sfx.step(),every); },
   deeper:()=>HAS_AUDIO()?AUDIO.deeperPress():beep(660,.06,'square',.1),
   advance:()=>HAS_AUDIO()?AUDIO.roomCleared(pos):beep(440,.13,'triangle',.18,760),
   enter:()=>HAS_AUDIO()?AUDIO.roundStart():beep(300,.2,'sawtooth',.16,460),
@@ -1228,11 +1231,11 @@ async function goDeeper(){
   if(S3D()){
     // 3D: the explorer really runs into the next room and the camera follows him
     if(turbo) SCENE3D.jump();
-    else { running=true; const steps=setInterval(()=>sfx.step(),170); await SCENE3D.run(1250); clearInterval(steps); running=false; }
+    else { running=true; const steps=sfx.run(1250,170); await SCENE3D.run(1250); clearInterval(steps); running=false; }
   } else if(!turbo){
     running=true; setHero('run'); heroRunDeeper(820); camZoomT=1.13; camBlurT=0;
     $('flash').classList.remove('go'); void $('flash').offsetWidth;
-    const steps=setInterval(()=>sfx.step(),150);
+    const steps=sfx.run(910,150);
     await wait(760);
     $('pass').className='pass on';
     await wait(150);

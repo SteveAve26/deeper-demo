@@ -18,6 +18,8 @@
   const FILES = {
     // the run: real footsteps on stone (Fantozzi, CC0, see sfx/steps/STEPS-LICENSE.txt; FLAC, which every iPhone decodes)
     step: ['steps/Fantozzi-StoneL1.flac', 'steps/Fantozzi-StoneR1.flac', 'steps/Fantozzi-StoneL2.flac', 'steps/Fantozzi-StoneR2.flac', 'steps/Fantozzi-StoneL3.flac', 'steps/Fantozzi-StoneR3.flac'],
+    // the run itself: one real recording of heavy boots running on a stone floor (Vrymaa, CC0, see sfx/run/RUN-LICENSE.txt)
+    run: ['run/boots-run-stone.mp3'],
     stepThud: ['footstep_concrete_000', 'footstep_concrete_001', 'footstep_concrete_002', 'footstep_concrete_003', 'footstep_concrete_004'],
     rock: ['impactMining_000', 'impactMining_001', 'impactMining_002', 'impactMining_003', 'impactMining_004'],
     thud: ['impactPunch_heavy_000', 'impactPunch_heavy_001'],
@@ -41,6 +43,9 @@
   let ctx = null, master, comp, bus = {}, buf = {}, last = {}, beds = null;
   let muted = false, heat = 0, inRound = false, started = false, lastFeed = 0, detailT = null, collapsedUntil = 0;
   let outcomeUntil = 0, duckUntil = 0, musicOn = false, meter = null;   // outcomeUntil: a result is sounding, so background ticks stay out of its way
+  // footfalls in the running recording (seconds into the file) that have at least 1.6 s of clean running after them
+  const RUN_STARTS = [1.08, 1.37, 2.06, 2.41, 2.81, 3.14, 3.88, 4.25, 5.29, 5.64, 6.05, 7.01, 7.36, 7.76, 8.10, 8.84, 9.20];
+  let lastRun = -1;
   let defBus = 'sfx';             // the bus a sound goes to unless it says otherwise; outcome events switch it while they schedule
   const rnd = (a, b) => a + Math.random() * (b - a);
 
@@ -261,6 +266,17 @@
     step() {
       const a = play('step', { vol: rnd(.32, .42), rate: rnd(.86, .96), pan: rnd(-.15, .15) }), b = play('stepThud', { vol: rnd(.5, .65), rate: rnd(.9, 1.02) });
       if (!a && !b) tone(170, .06, { type: 'sine', vol: .1, slide: 90 });
+    },
+    /** the run to the next room, `sec` seconds long: a stretch of the real recording of boots running on stone, starting
+     *  on a footfall. Nearly all of its sound is above 500 Hz, so a phone speaker carries it (measured about 16 dB over
+     *  the music above 1 kHz). Until the recording has loaded, single steps are played instead. */
+    run(sec = 1.25) {
+      const b = buf[FILES.run[0]];
+      if (!ctx || !b) { for (let t = 0; t < sec; t += .17) setTimeout(() => A.step(), t * 1000); return; }
+      let off = RUN_STARTS[(Math.random() * RUN_STARTS.length) | 0]; if (off === lastRun) off = RUN_STARTS[(RUN_STARTS.indexOf(off) + 1) % RUN_STARTS.length]; lastRun = off;
+      const s = ctx.createBufferSource(), g = ctx.createGain(), t = now(); s.buffer = b; s.playbackRate.value = rnd(1.03, 1.09);
+      g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(1.4, t + .02); g.gain.setValueAtTime(1.4, t + sec - .1); g.gain.linearRampToValueAtTime(.0001, t + sec + .12);
+      s.connect(g).connect(bus.sfx); s.start(t, Math.max(0, off - .04)); s.stop(t + sec + .15);
     },
     /** a room survived: one more step up a ladder of notes that never comes to rest */
     roomCleared(n) { const i = Math.min(n - 1, 13); pluck(i, 0, .15, .35); play('tick', { vol: .35, rate: 1 + i * .03 }); },
