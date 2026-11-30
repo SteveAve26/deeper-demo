@@ -5,13 +5,22 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>DEEPER — Playable Prototype · Vaultic Games</title>
 <style>
+  /* Fonts. The design uses Arial Black (headings, numbers) and Segoe UI (text), which exist on Windows only.
+     Without a named stand-in, an iPhone falls back to its default serif face, thin and badly spaced. So:
+     --fh is the heavy face: Arial Black where it exists, otherwise the phone's own heaviest sans-serif;
+     --ft is the text face: Segoe UI where it exists, otherwise the phone's system font. */
+  @font-face{font-family:'DeeperHeavy';font-weight:100 900;font-display:swap;
+    src:local('Arial Black'),local('Arial-Black'),local('AvenirNext-Heavy'),local('Avenir Next Heavy'),local('Roboto Black'),local('Roboto-Black'),
+        local('HelveticaNeue-Bold'),local('Helvetica Neue Bold'),local('Roboto Bold'),local('Roboto-Bold'),local('Arial Bold'),local('Arial-BoldMT')}
+  :root{--fh:'DeeperHeavy','Arial Black',system-ui,-apple-system,Roboto,'Helvetica Neue',Arial,sans-serif;
+        --ft:'Segoe UI',system-ui,-apple-system,Roboto,'Helvetica Neue',Arial,sans-serif}
   :root{
     --gold:#f3c14b; --gold-dim:#caa64a; --gold-dark:#7a5a1d;
     --green-hi:#8be05a; --green:#4caf36; --green-deep:#2f8a25; --green-edge:#1d5a14;
     --red:#ff5a3c; --text:#f5ecd8; --muted:#bfa97a;
   }
   *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-  body{background:#070503;font-family:'Arial Black','Segoe UI',sans-serif;color:var(--text);min-height:100vh;
+  body{background:#070503;font-family:var(--fh);color:var(--text);min-height:100vh;
     display:flex;align-items:center;justify-content:center;overflow:hidden}
 
   .frame{position:relative;width:min(100vw,1180px);aspect-ratio:16/9;border-radius:12px;overflow:hidden;
@@ -58,11 +67,11 @@
 
   /* HUD (does not move with camera) */
   .logo{position:absolute;top:16px;left:18px;letter-spacing:6px;color:var(--gold);font-size:1.05rem;text-shadow:0 0 18px rgba(243,193,75,.4);z-index:6}
-  .logo small{display:block;font-family:'Segoe UI';font-size:.54rem;letter-spacing:2px;color:var(--muted);font-weight:400;margin-top:2px}
+  .logo small{display:block;font-family:var(--ft);font-size:.54rem;letter-spacing:2px;color:var(--muted);font-weight:400;margin-top:2px}
   .topright{position:absolute;top:14px;right:16px;display:flex;gap:8px;align-items:center;z-index:6}
   .pill{background:rgba(14,9,3,.78);border:1.5px solid var(--gold-dark);border-radius:9px;padding:6px 13px;backdrop-filter:blur(3px);text-align:right}
   .pill .v{color:var(--gold);font-size:.92rem;letter-spacing:1px}
-  .pill .k{font-family:'Segoe UI';font-size:.52rem;letter-spacing:2px;color:var(--muted)}
+  .pill .k{font-family:var(--ft);font-size:.52rem;letter-spacing:2px;color:var(--muted)}
   .ico{background:rgba(14,9,3,.78);border:1.5px solid #3a2c12;border-radius:8px;width:34px;height:34px;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:.9rem;cursor:pointer}
   .ico:hover{border-color:var(--gold-dark);color:var(--gold)}
 
@@ -75,10 +84,10 @@
   .plaque.danger .x{color:var(--red);text-shadow:0 0 28px rgba(255,90,60,.6),0 2px 0 #4a1004}
   .plaque.punch .x{animation:punch .4s cubic-bezier(.2,1.4,.4,1)}
   @keyframes punch{0%{transform:scale(1)}35%{transform:scale(1.4);filter:brightness(2)}100%{transform:scale(1)}}
-  .plaque .cap{font-family:'Segoe UI';font-size:.6rem;letter-spacing:3px;color:var(--muted);margin-top:1px}
+  .plaque .cap{font-family:var(--ft);font-size:.6rem;letter-spacing:3px;color:var(--muted);margin-top:1px}
 
   .feed{position:absolute;right:16px;top:70px;width:210px;background:rgba(10,6,2,.55);border:1px solid rgba(202,166,74,.3);
-    border-radius:11px;backdrop-filter:blur(4px);overflow:hidden;font-family:'Segoe UI';z-index:5}
+    border-radius:11px;backdrop-filter:blur(4px);overflow:hidden;font-family:var(--ft);z-index:5}
   .feed h3{font-size:.56rem;letter-spacing:3px;color:var(--gold-dim);padding:8px 11px 6px;border-bottom:1px solid rgba(202,166,74,.18)}
   .feed h3 b{color:#6ee387;animation:blink 1.4s infinite}
   .feed .list{max-height:150px;overflow:hidden}
@@ -95,16 +104,16 @@
     z-index:5;opacity:0;transition:opacity .3s}
   .winbox.show{opacity:1}
   .winbox .v{color:var(--gold);font-size:1.5rem;letter-spacing:1px;text-shadow:0 0 18px rgba(243,193,75,.45);font-variant-numeric:tabular-nums}
-  .winbox .k{font-family:'Segoe UI';font-size:.56rem;letter-spacing:3px;color:var(--muted);margin-top:1px}
+  .winbox .k{font-family:var(--ft);font-size:.56rem;letter-spacing:3px;color:var(--muted);margin-top:1px}
 
-  .hz{position:absolute;bottom:122px;left:50%;transform:translateX(-50%);font-family:'Segoe UI';font-weight:700;
+  .hz{position:absolute;bottom:122px;left:50%;transform:translateX(-50%);font-family:var(--ft);font-weight:700;
     font-size:.82rem;letter-spacing:2px;color:#f0e2bb;text-shadow:0 2px 8px #000;z-index:5;text-align:center;width:80%}
   .hz.danger{color:#ffb09a;animation:blink 1s infinite}
   @keyframes blink{50%{opacity:.5}}
 
   .runbar{position:absolute;left:18px;right:18px;bottom:86px;height:24px;display:flex;align-items:center;gap:10px;z-index:5;opacity:0;transition:opacity .3s}
   .runbar.show{opacity:1}
-  .runbar .cap{font-family:'Segoe UI';font-size:.6rem;letter-spacing:2px;color:var(--muted);white-space:nowrap}
+  .runbar .cap{font-family:var(--ft);font-size:.6rem;letter-spacing:2px;color:var(--muted);white-space:nowrap}
   .rb{flex:1;height:9px;background:rgba(10,6,2,.85);border:1px solid #3a2c12;border-radius:99px;position:relative}
   .rb .fill{position:absolute;left:0;top:0;bottom:0;border-radius:99px;background:linear-gradient(90deg,#8a6516,var(--gold));box-shadow:0 0 14px rgba(243,193,75,.5);transition:width .45s,background .4s}
   .rb .fill.hot{background:linear-gradient(90deg,#b8531a,var(--red));box-shadow:0 0 16px rgba(255,90,60,.6)}
@@ -113,7 +122,7 @@
   @keyframes bob{50%{transform:translateX(-50%) translateY(-3px)}}
 
   .actions{position:absolute;right:18px;bottom:18px;display:flex;gap:12px;z-index:6}
-  .abtn,.gbtn{border-radius:14px;padding:18px 38px;min-width:210px;cursor:pointer;text-align:center;font-family:'Arial Black';font-size:1.4rem;letter-spacing:2px;transition:transform .1s,box-shadow .2s,opacity .2s;border:2px solid}
+  .abtn,.gbtn{border-radius:14px;padding:18px 38px;min-width:210px;cursor:pointer;text-align:center;font-family:var(--fh);font-size:1.4rem;letter-spacing:2px;transition:transform .1s,box-shadow .2s,opacity .2s;border:2px solid}
   .abtn:active,.gbtn:active{transform:scale(.96)}
   .abtn{color:#2a1802;background:linear-gradient(180deg,#ffd34d 0%,#e8a82a 55%,#b87a14 100%);border-color:#7a5510;
     box-shadow:0 0 0 2px #ffe9a8 inset,0 8px 22px rgba(230,170,40,.35),0 5px 0 #7a5510;text-shadow:0 1px 0 rgba(255,255,255,.4)}
@@ -123,18 +132,18 @@
     box-shadow:0 0 0 2px #b9f58a inset,0 8px 22px rgba(60,160,40,.35),0 5px 0 #1d5a14;text-shadow:0 1px 0 rgba(255,255,255,.35)}
   .gbtn.urge{animation:urge 1s infinite}
   @keyframes urge{50%{box-shadow:0 0 0 2px #b9f58a inset,0 8px 40px rgba(110,230,80,.75),0 5px 0 #1d5a14;transform:scale(1.04)}}
-  .abtn small,.gbtn small{display:block;font-family:'Segoe UI';font-weight:700;font-size:.74rem;letter-spacing:1.5px;margin-top:3px}
+  .abtn small,.gbtn small{display:block;font-family:var(--ft);font-weight:700;font-size:.74rem;letter-spacing:1.5px;margin-top:3px}
   .abtn small{color:#4a2e06}.gbtn small{color:#103a08}
   .abtn.hide,.gbtn.hide{opacity:0;pointer-events:none}
   .abtn.dim,.gbtn.dim{opacity:.4;pointer-events:none;animation:none}
 
   .betbox{position:absolute;left:18px;bottom:18px;display:flex;align-items:center;background:linear-gradient(180deg,#1d1406,#0f0a03);
     border:2.5px solid var(--gold-dim);border-radius:10px;box-shadow:0 0 0 2px #3a2a0c inset;z-index:6}
-  .betbox button{width:42px;height:54px;background:transparent;border:none;color:var(--gold);font-size:1.4rem;cursor:pointer;font-family:'Arial Black'}
+  .betbox button{width:42px;height:54px;background:transparent;border:none;color:var(--gold);font-size:1.4rem;cursor:pointer;font-family:var(--fh)}
   .betbox button:active{color:#fff}
   .betbox .bv{padding:0 14px;text-align:center;min-width:78px}
   .betbox .bv .v{font-size:1.2rem;color:var(--text);letter-spacing:1px;font-variant-numeric:tabular-nums}
-  .betbox .bv .k{font-family:'Segoe UI';font-size:.52rem;letter-spacing:3px;color:var(--muted)}
+  .betbox .bv .k{font-family:var(--ft);font-size:.52rem;letter-spacing:3px;color:var(--muted)}
   .betbox.dim{opacity:.4;pointer-events:none}
 
   .chooser{position:absolute;left:50%;bottom:88px;transform:translateX(-50%);display:flex;gap:10px;z-index:6;transition:opacity .3s}
@@ -144,8 +153,8 @@
   .vc:hover{transform:translateY(-2px)}
   .vc.sel{border-color:var(--gold);box-shadow:0 0 22px rgba(243,193,75,.35);transform:translateY(-4px)}
   .vc .nm{font-size:.78rem;letter-spacing:2px}
-  .vc .odds{font-family:'Segoe UI';font-size:.56rem;color:var(--muted);margin-top:3px;letter-spacing:.5px}
-  .vc .max{font-family:'Segoe UI';font-size:.66rem;margin-top:4px;color:var(--gold);font-weight:700}
+  .vc .odds{font-family:var(--ft);font-size:.56rem;color:var(--muted);margin-top:3px;letter-spacing:.5px}
+  .vc .max{font-family:var(--ft);font-size:.66rem;margin-top:4px;color:var(--gold);font-weight:700}
   .vc.sandstone .nm{color:#e0d2ab}.vc.bronze .nm{color:#f0a85a}.vc.gold .nm{color:var(--gold)}.vc.mythic .nm{color:#c99aff}
 
   .scrim{position:absolute;inset:0;background:rgba(4,2,0,.55);display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;z-index:10;padding:20px}
@@ -160,34 +169,34 @@
   .hugex{font-size:4.2rem;letter-spacing:2px;color:var(--gold);text-shadow:0 0 40px rgba(243,193,75,.6),0 3px 0 #5a3f0a;font-variant-numeric:tabular-nums;animation:pop .45s}
   @keyframes pop{0%{transform:scale(.3);opacity:0}70%{transform:scale(1.1)}100%{transform:scale(1)}}
   .wonbox{background:linear-gradient(180deg,#1d1406,#0f0a03);border:3px solid var(--gold-dim);border-radius:12px;padding:11px 40px;text-align:center;box-shadow:0 0 0 2px #3a2a0c inset}
-  .wonbox .k{font-family:'Segoe UI';font-size:.62rem;letter-spacing:4px;color:var(--muted)}
+  .wonbox .k{font-family:var(--ft);font-size:.62rem;letter-spacing:4px;color:var(--muted)}
   .wonbox .v{font-size:2rem;color:var(--gold);letter-spacing:1px;text-shadow:0 0 22px rgba(243,193,75,.5);margin-top:2px;font-variant-numeric:tabular-nums}
   .wonbox .v.bad{color:#ff8a70}
-  .revl{font-family:'Segoe UI';font-size:.76rem;color:#e8dcc0;background:rgba(10,6,2,.7);border:1px dashed #6a5226;border-radius:9px;padding:8px 16px;text-align:center;max-width:440px}
+  .revl{font-family:var(--ft);font-size:.76rem;color:#e8dcc0;background:rgba(10,6,2,.7);border:1px dashed #6a5226;border-radius:9px;padding:8px 16px;text-align:center;max-width:440px}
   .revl b{color:var(--gold)}
-  .disc{font-family:'Segoe UI';font-size:.76rem;color:#8adfff;background:rgba(4,16,24,.72);border:1px solid #1d4a5a;border-radius:9px;padding:8px 16px;text-align:center;animation:slidein .5s}
+  .disc{font-family:var(--ft);font-size:.76rem;color:#8adfff;background:rgba(4,16,24,.72);border:1px solid #1d4a5a;border-radius:9px;padding:8px 16px;text-align:center;animation:slidein .5s}
   .disc b{color:#bdeeff}
   .cbtns{display:flex;gap:12px;margin-top:2px}
-  .cont{border-radius:11px;padding:12px 34px;cursor:pointer;font-family:'Arial Black';font-size:1rem;letter-spacing:2px;color:#0c2a06;
+  .cont{border-radius:11px;padding:12px 34px;cursor:pointer;font-family:var(--fh);font-size:1rem;letter-spacing:2px;color:#0c2a06;
     background:linear-gradient(180deg,var(--green-hi),var(--green) 55%,var(--green-deep));border:2px solid var(--green-edge);
     box-shadow:0 0 0 2px #b9f58a inset,0 5px 0 #1d5a14}
   .cont:active{transform:scale(.96)}
-  .ghost{border-radius:11px;padding:12px 22px;cursor:pointer;font-family:'Segoe UI';font-weight:700;font-size:.78rem;letter-spacing:2px;color:var(--muted);background:rgba(10,6,2,.6);border:1.5px solid #3a2c12}
+  .ghost{border-radius:11px;padding:12px 22px;cursor:pointer;font-family:var(--ft);font-weight:700;font-size:.78rem;letter-spacing:2px;color:var(--muted);background:rgba(10,6,2,.6);border:1.5px solid #3a2c12}
 
   .modal{position:absolute;inset:0;background:rgba(4,2,0,.82);display:none;align-items:center;justify-content:center;z-index:20;padding:24px}
   .modal.show{display:flex}
-  .mcard{width:min(520px,92%);max-height:84%;overflow:auto;background:linear-gradient(180deg,#16100a,#0b0704);border:2px solid var(--gold-dim);border-radius:14px;padding:22px 24px;font-family:'Segoe UI';box-shadow:0 0 0 2px #3a2a0c inset}
-  .mcard h2{font-family:'Arial Black';letter-spacing:3px;color:var(--gold);font-size:1rem;margin-bottom:12px}
+  .mcard{width:min(520px,92%);max-height:84%;overflow:auto;background:linear-gradient(180deg,#16100a,#0b0704);border:2px solid var(--gold-dim);border-radius:14px;padding:22px 24px;font-family:var(--ft);box-shadow:0 0 0 2px #3a2a0c inset}
+  .mcard h2{font-family:var(--fh);letter-spacing:3px;color:var(--gold);font-size:1rem;margin-bottom:12px}
   .mcard p,.mcard li{font-size:.78rem;color:#d8c9a0;line-height:1.5;margin-bottom:7px}
   .mcard code{font-family:ui-monospace,monospace;font-size:.68rem;color:#8adfff;word-break:break-all;background:rgba(4,16,24,.6);padding:2px 5px;border-radius:4px}
   .mrow{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid #2a2010;padding:6px 0;font-size:.74rem}
   .mrow b{color:var(--gold)}
-  .mclose{margin-top:14px;width:100%;border-radius:10px;padding:11px;cursor:pointer;font-family:'Arial Black';letter-spacing:2px;color:#2a1802;background:linear-gradient(180deg,#ffd34d,#e8a82a);border:2px solid #7a5510}
+  .mclose{margin-top:14px;width:100%;border-radius:10px;padding:11px;cursor:pointer;font-family:var(--fh);letter-spacing:2px;color:#2a1802;background:linear-gradient(180deg,#ffd34d,#e8a82a);border:2px solid #7a5510}
   input.seed{width:100%;background:rgba(4,16,24,.5);border:1px solid #3a2c12;border-radius:6px;color:#8adfff;padding:6px 8px;font-family:ui-monospace,monospace;font-size:.72rem;margin-top:4px}
 
-  .toast{position:absolute;bottom:78px;left:50%;transform:translateX(-50%);background:rgba(10,6,2,.9);border:1px solid var(--gold-dark);border-radius:8px;padding:8px 16px;font-family:'Segoe UI';font-size:.74rem;color:var(--gold);z-index:15;opacity:0;transition:opacity .3s;pointer-events:none}
+  .toast{position:absolute;bottom:78px;left:50%;transform:translateX(-50%);background:rgba(10,6,2,.9);border:1px solid var(--gold-dark);border-radius:8px;padding:8px 16px;font-family:var(--ft);font-size:.74rem;color:var(--gold);z-index:15;opacity:0;transition:opacity .3s;pointer-events:none}
   .toast.show{opacity:1}
-  .rgline{position:absolute;bottom:2px;left:0;right:0;text-align:center;font-family:'Segoe UI';font-size:.54rem;color:#5a4a2e;z-index:4}
+  .rgline{position:absolute;bottom:2px;left:0;right:0;text-align:center;font-family:var(--ft);font-size:.54rem;color:#5a4a2e;z-index:4}
   /* ---------- "carved stone and gold" skin: chunky panels and buttons that sit with the 3D scene ---------- */
   :root{--slab:linear-gradient(180deg,#4d3821 0%,#2e2011 55%,#1c1309 100%);--rim:#e2b24a;--rim-dark:#2a1c08;--under:#150e05}
   .frame{border:2px solid #5a431c}
@@ -330,19 +339,19 @@
   .ld-door i:nth-child(5){width:22%;height:25%;animation-delay:1.2s;top:65.5%;background:radial-gradient(ellipse at 50% 80%,rgba(255,190,90,.9),rgba(255,140,40,.15) 70%,transparent);border-color:#ffe9a8}
   @keyframes lddeep{0%,100%{opacity:.14;box-shadow:none}35%{opacity:1;box-shadow:0 0 26px rgba(243,193,75,.55),inset 0 0 18px rgba(243,193,75,.25)}70%{opacity:.14}}
   .ld-door::after{content:'';position:absolute;left:-30%;right:-30%;bottom:-4px;height:3px;border-radius:3px;background:linear-gradient(90deg,transparent,#e2b24a,transparent)}
-  .ld-logo{font-family:'Arial Black','Segoe UI',sans-serif;font-size:clamp(2.2rem,10vw,3.6rem);letter-spacing:.32em;margin-right:-.32em;color:#ffd75a;
+  .ld-logo{font-family:var(--fh);font-size:clamp(2.2rem,10vw,3.6rem);letter-spacing:.32em;margin-right:-.32em;color:#ffd75a;
     text-shadow:0 4px 0 #6a4708,0 0 34px rgba(243,193,75,.55);animation:ldflick 3.1s infinite}
   @keyframes ldflick{0%,100%{filter:brightness(1)}22%{filter:brightness(1.18)}41%{filter:brightness(.9)}63%{filter:brightness(1.12)}84%{filter:brightness(.95)}}
-  .ld-tag{font-family:'Segoe UI',sans-serif;font-weight:700;font-size:.72rem;letter-spacing:.34em;margin-right:-.34em;color:#bfa97a}
+  .ld-tag{font-family:var(--ft);font-weight:700;font-size:.72rem;letter-spacing:.34em;margin-right:-.34em;color:#bfa97a}
   .ld-bar{width:100%;height:14px;margin-top:14px;border-radius:99px;background:#150e05;border:2px solid #7a5a1d;box-shadow:0 0 0 2px #2a1c08 inset;overflow:hidden}
   .ld-bar b{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,#8a6516,#f3c14b 70%,#fff3c4);box-shadow:0 0 16px rgba(243,193,75,.7);transition:width .35s ease}
-  .ld-msg{font-family:'Segoe UI',sans-serif;font-weight:700;font-size:.8rem;letter-spacing:.12em;color:#e3c98f;min-height:1.2em}
-  .ld-enter{margin-top:8px;white-space:nowrap;font-family:'Arial Black','Segoe UI',sans-serif;font-size:clamp(.95rem,4.4vw,1.25rem);letter-spacing:2px;color:#2a1802;cursor:pointer;
+  .ld-msg{font-family:var(--ft);font-weight:700;font-size:.8rem;letter-spacing:.12em;color:#e3c98f;min-height:1.2em}
+  .ld-enter{margin-top:8px;white-space:nowrap;font-family:var(--fh);font-size:clamp(.95rem,4.4vw,1.25rem);letter-spacing:2px;color:#2a1802;cursor:pointer;
     padding:15px 34px 18px;border-radius:20px;border:3px solid #6a4708;background:linear-gradient(180deg,#ffe066 0%,#f4b52c 55%,#c47f12 100%);
     box-shadow:0 0 0 2px #fff0b0 inset,0 8px 0 #7a5510,0 16px 26px rgba(0,0,0,.55);animation:ldpop .45s cubic-bezier(.2,1.4,.4,1),breathe 1.7s .45s infinite}
   .ld-enter:active{transform:translateY(6px);box-shadow:0 0 0 2px #fff0b0 inset,0 2px 0 #7a5510}
   @keyframes ldpop{from{transform:scale(.6);opacity:0}to{transform:scale(1);opacity:1}}
-  .ld-foot{position:absolute;left:0;right:0;bottom:10px;text-align:center;font-family:'Segoe UI',sans-serif;font-size:.6rem;letter-spacing:.08em;color:#6a5836}
+  .ld-foot{position:absolute;left:0;right:0;bottom:10px;text-align:center;font-family:var(--ft);font-size:.6rem;letter-spacing:.08em;color:#6a5836}
   .loader.ready .ld-bar,.loader.ready .ld-msg{display:none}
   @media (orientation:landscape) and (max-height:500px){ .ld-in{gap:8px;padding:10px} .ld-door{width:84px;margin-bottom:0} .ld-logo{font-size:2rem} .ld-bar{margin-top:6px} .ld-enter{padding:10px 26px 13px;font-size:1.05rem;margin-top:2px} }
   @media (prefers-reduced-motion:reduce){ .ld-door i,.ld-logo,.ld-enter{animation:none} .ld-door i{opacity:.7} .loader{transition:opacity .2s} .loader.out{transform:none} }
@@ -354,16 +363,16 @@
   .betbox.live>.bstep,.betbox.live>.bv,.betbox.live>.bdel,.betbox.took>.bstep,.betbox.took>.bv,.betbox.took>.bdel{display:none}
   .betbox.live{border-color:#174a10;background:linear-gradient(180deg,#a4f06a 0%,#55bb3a 55%,#2f8a25 100%);box-shadow:0 0 0 2px #c8fa9a inset,0 5px 0 #1d5a14,0 10px 20px rgba(0,0,0,.5)}
   .betbox.live .take{display:block;width:100%;min-width:150px;height:54px;padding:0 14px;font-size:1.05rem;letter-spacing:1px;color:#0c2a06;text-shadow:0 1px 0 rgba(255,255,255,.35)}
-  .betbox .take small{display:block;font-family:'Segoe UI';font-weight:800;font-size:.74rem;letter-spacing:.5px;color:#103a08}
+  .betbox .take small{display:block;font-family:var(--ft);font-weight:800;font-size:.74rem;letter-spacing:.5px;color:#103a08}
   .betbox .take.dim{opacity:.45;pointer-events:none}
   .betbox.took{opacity:.8;justify-content:center}
   .betbox.took .tookv{display:block;padding:0 16px;min-width:150px;text-align:center}
   .tookv .v{font-size:1.15rem;color:#9be07a;letter-spacing:1px;font-variant-numeric:tabular-nums}
-  .tookv .k{font-family:'Segoe UI';font-size:.52rem;letter-spacing:2px;color:#e3c98f;font-weight:700}
+  .tookv .k{font-family:var(--ft);font-size:.52rem;letter-spacing:2px;color:#e3c98f;font-weight:700}
   .betbox .bdel{position:absolute;top:-11px;right:-11px;width:26px;height:26px;border-radius:50%;background:#2e2011;border:2px solid var(--rim);
-    font-size:.8rem;line-height:1;color:#f3d79a;text-shadow:none;font-family:'Segoe UI';font-weight:800}
+    font-size:.8rem;line-height:1;color:#f3d79a;text-shadow:none;font-family:var(--ft);font-weight:800}
   .addbet{padding:0 14px;border-radius:14px;border:2px dashed rgba(226,178,74,.75);background:rgba(20,13,5,.72);color:#f3d79a;
-    font-family:'Arial Black','Segoe UI',sans-serif;font-size:.8rem;letter-spacing:1px;cursor:pointer;white-space:nowrap}
+    font-family:var(--fh);font-size:.8rem;letter-spacing:1px;cursor:pointer;white-space:nowrap}
   .addbet:hover{border-color:#ffe9a8;color:#fff}
   .addbet.hide{display:none}
   .frame.over .bets{opacity:0;pointer-events:none;transition:opacity .2s}
@@ -462,7 +471,7 @@
   .chips{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
   .chips.quick{margin-top:12px;padding-top:12px;border-top:1px solid rgba(226,178,74,.25)}
   .chip{height:46px;border-radius:12px;border:2px solid rgba(226,178,74,.55);background:rgba(14,9,3,.6);color:#fff3d0;cursor:pointer;
-    font-family:'Arial Black','Segoe UI',sans-serif;font-size:.92rem;letter-spacing:.5px;font-variant-numeric:tabular-nums}
+    font-family:var(--fh);font-size:.92rem;letter-spacing:.5px;font-variant-numeric:tabular-nums}
   .chip:hover{border-color:#ffe9a8}
   .chip:active{transform:translateY(2px)}
   .chip.sel{background:linear-gradient(180deg,#ffe066,#f4b52c 55%,#c47f12);color:#2a1802;border-color:#6a4708;box-shadow:0 0 0 2px #fff0b0 inset}
@@ -470,7 +479,7 @@
   .custom{margin-top:12px;padding-top:12px;border-top:1px solid rgba(226,178,74,.25)}
   .custom label{display:block;font-size:.74rem;color:#d8c9a0;margin-bottom:6px}
   .crow{display:flex;gap:8px}
-  .crow input.seed{flex:1;margin-top:0;height:46px;font-size:1rem;color:#fff3d0;padding:0 12px;border-radius:12px;border:2px solid rgba(226,178,74,.55);background:rgba(14,9,3,.6);font-family:'Segoe UI',sans-serif;font-weight:700}
+  .crow input.seed{flex:1;margin-top:0;height:46px;font-size:1rem;color:#fff3d0;padding:0 12px;border-radius:12px;border:2px solid rgba(226,178,74,.55);background:rgba(14,9,3,.6);font-family:var(--ft);font-weight:700}
   .crow .chip{width:84px;flex:none}
   .cerr{min-height:1em;font-size:.72rem;color:#ff9a7c;margin-top:5px}
   /* ---------- crash-game bet panels: a dark panel per bet with a round stepper and quick amounts; one green BET
@@ -481,14 +490,14 @@
     box-shadow:0 8px 20px rgba(0,0,0,.5);transition:none}
   .brow{display:flex;align-items:center;gap:4px;height:44px;padding:0 4px;border-radius:99px;background:#080502;border:1px solid rgba(226,178,74,.28)}
   .betbox button.bstep{flex:none;width:36px;height:36px;padding:0;border-radius:50%;border:2px solid #cfa64a;background:rgba(226,178,74,.08);
-    color:#ffd75a;font-family:'Segoe UI',sans-serif;font-weight:800;font-size:1.25rem;line-height:1;text-shadow:none;display:flex;align-items:center;justify-content:center}
+    color:#ffd75a;font-family:var(--ft);font-weight:800;font-size:1.25rem;line-height:1;text-shadow:none;display:flex;align-items:center;justify-content:center}
   .betbox button.bstep:active{background:#cfa64a;color:#1a1004}
   .betbox .bv{flex:1;min-width:0;padding:0}
-  .betbox .bv .v{font-family:'Arial Black','Segoe UI',sans-serif;font-size:1.2rem;letter-spacing:.5px;white-space:nowrap}
+  .betbox .bv .v{font-family:var(--fh);font-size:1.2rem;letter-spacing:.5px;white-space:nowrap}
   .betbox .bv .k{display:none}
   .bq{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
   .betbox .bq button{width:auto;height:32px;padding:0;border-radius:99px;border:1px solid rgba(226,178,74,.35);background:rgba(226,178,74,.1);
-    color:#e9d6a6;font-family:'Segoe UI',sans-serif;font-weight:800;font-size:.76rem;letter-spacing:.3px;text-shadow:none;font-variant-numeric:tabular-nums}
+    color:#e9d6a6;font-family:var(--ft);font-weight:800;font-size:.76rem;letter-spacing:.3px;text-shadow:none;font-variant-numeric:tabular-nums}
   .betbox .bq button:active{background:#cfa64a;color:#1a1004}
   .betbox.live>.brow,.betbox.live>.bq,.betbox.took>.brow,.betbox.took>.bq{display:none}
   .betbox.live{padding:0;border:3px solid #174a10;overflow:hidden;position:relative;
@@ -498,8 +507,8 @@
   .betbox.live:active{transform:translateY(4px);box-shadow:0 0 0 2px #c8fa9a inset,0 2px 0 #1d5a14,0 6px 12px rgba(0,0,0,.5)}
   .betbox.live .take{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;width:100%;height:auto;min-width:0;min-height:72px;padding:6px 10px 9px;
     color:#0c2a06;font-size:.82rem;letter-spacing:1.5px;text-shadow:0 1px 0 rgba(255,255,255,.35);position:relative}
-  .betbox .take small{font-family:'Arial Black','Segoe UI',sans-serif;font-weight:900;font-size:1.3rem;letter-spacing:.5px;color:#0c2a06;font-variant-numeric:tabular-nums}
-  .betbox .take.dim{opacity:.55}
+  .betbox .take small{font-family:var(--fh);font-weight:900;font-size:1.3rem;letter-spacing:.5px;color:#0c2a06;font-variant-numeric:tabular-nums}
+  .betbox .take.dim{opacity:.78}   /* before the first room the button is not active yet, but its label must stay readable */
   .bets.urge .betbox.live{animation:urgeo 1s infinite}
   @keyframes urgeo{50%{box-shadow:0 0 0 2px #c8fa9a inset,0 6px 0 #1d5a14,0 12px 22px rgba(0,0,0,.55),0 0 38px rgba(120,235,85,.8);transform:scale(1.03)}}
   .betbox.took{opacity:.85;padding:0}
@@ -511,7 +520,7 @@
   /* the round button: green BET while choosing, gold DEEPER once inside */
   .abtn.betmode{color:#0c2a06;background:linear-gradient(180deg,#a4f06a 0%,#55bb3a 55%,#2f8a25 100%);border-color:#174a10;
     box-shadow:0 0 0 2px #c8fa9a inset,0 8px 0 #1d5a14,0 16px 26px rgba(0,0,0,.55);animation:breatheg 1.7s infinite}
-  .abtn.betmode small{color:#103a08;font-family:'Arial Black','Segoe UI',sans-serif;font-size:1rem;letter-spacing:.5px}
+  .abtn.betmode small{color:#103a08;font-family:var(--fh);font-size:1rem;letter-spacing:.5px}
   .abtn.betmode:active{box-shadow:0 0 0 2px #c8fa9a inset,0 2px 0 #1d5a14,0 6px 12px rgba(0,0,0,.5)}
   @keyframes breatheg{50%{box-shadow:0 0 0 2px #c8fa9a inset,0 8px 0 #1d5a14,0 16px 26px rgba(0,0,0,.55),0 0 38px rgba(120,235,85,.7)}}
   @media (orientation:portrait) and (max-width:700px){
@@ -554,17 +563,17 @@
     background:rgba(14,9,4,.92);border:1px solid rgba(226,178,74,.45)}
   .frame.over .levels{opacity:0;pointer-events:none}
   .lv{min-width:84px;height:24px;padding:0 8px;border:0;border-radius:99px;background:transparent;color:#d9c79a;cursor:pointer;white-space:nowrap;
-    font-family:'Arial Black','Segoe UI',sans-serif;font-size:.6rem;letter-spacing:.4px;line-height:1;display:flex;align-items:center;justify-content:center}
+    font-family:var(--fh);font-size:.6rem;letter-spacing:.4px;line-height:1;display:flex;align-items:center;justify-content:center}
   .lv.sel{background:linear-gradient(180deg,#ffe066 0%,#f4b52c 55%,#c47f12 100%);color:#2a1802;box-shadow:0 0 0 1.5px #fff0b0 inset}
   .levels.locked{pointer-events:none}
   .levels.locked .lv:not(.sel){opacity:.35}
   .steps{margin-top:24px;gap:3px;padding:3px;border-radius:99px;background:rgba(14,9,4,.88);border:1px solid rgba(226,178,74,.45);pointer-events:none}
   #steps i{font-style:normal;width:auto;min-width:54px;height:22px;padding:0 6px;border:0;border-radius:99px;background:transparent;box-shadow:none;transform:none;white-space:nowrap;
-    color:#d9c79a;font-family:'Arial Black','Segoe UI',sans-serif;font-size:.6rem;letter-spacing:.3px;line-height:1;display:flex;align-items:center;justify-content:center;font-variant-numeric:tabular-nums}
+    color:#d9c79a;font-family:var(--fh);font-size:.6rem;letter-spacing:.3px;line-height:1;display:flex;align-items:center;justify-content:center;font-variant-numeric:tabular-nums}
   #steps i.next{background:linear-gradient(180deg,#ffe066 0%,#f4b52c 55%,#c47f12 100%);color:#2a1802;box-shadow:0 0 0 1.5px #fff0b0 inset}
   #steps i:nth-child(n+4){opacity:.78}
   #steps i:nth-child(n+5){opacity:.6}
-  .plaque .amt{font-family:'Arial Black','Segoe UI',sans-serif;font-size:1.15rem;line-height:1.15;letter-spacing:.5px;color:#a9ee88;text-shadow:0 2px 0 #1d4a12;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .plaque .amt{font-family:var(--fh);font-size:1.15rem;line-height:1.15;letter-spacing:.5px;color:#a9ee88;text-shadow:0 2px 0 #1d4a12;font-variant-numeric:tabular-nums;white-space:nowrap}
   .winbox{display:none!important}
   .bets{bottom:58px}
   .actions{bottom:22px}
@@ -720,7 +729,7 @@
   .abtn,.gbtn{letter-spacing:.6px}
   .betbox.live .take{letter-spacing:.6px}
   /* a lighter typeface for the button labels: bold, not the extra-heavy one used for the big numbers */
-  .abtn,.gbtn,.betbox.live .take,.betbox .take small,.abtn.betmode small{font-family:'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;font-weight:700}
+  .abtn,.gbtn,.betbox.live .take,.betbox .take small,.abtn.betmode small{font-family:var(--ft);font-weight:700}
   @media (orientation:portrait) and (max-width:700px){
     .abtn,.gbtn{font-size:1.08rem;letter-spacing:.5px}
     .betbox.live .take{letter-spacing:.5px}
