@@ -1353,7 +1353,7 @@ let youPinUntil=0;   // until when the player's own feed line stays pinned
 function pushFeed(name,m,win,perfect,deathCh){
   const list=$('feedList'); const t=name==='YOU'?'DEEP DIVER':TITLES[Math.floor(Math.random()*TITLES.length)];
   let right;
-  if(win)right=`<div class="r w">${m.toFixed(2)}x<small>${perfect?'⚡ ':''}+${fmt(name==='YOU'?youFeedAmt:BETS[betIdx])}</small></div>`;
+  if(win)right=`<div class="r w">${fmtX(m)}<small>${perfect?'⚡ ':''}+${fmt(name==='YOU'?youFeedAmt:BETS[betIdx])}</small></div>`;
   else right=`<div class="r l">trapped<small>room ${deathCh||Math.ceil(Math.random()*10)}</small></div>`;
   const el=document.createElement('div'); el.className='fi';
   el.innerHTML=`<div><span class="n">${name}</span><span class="t">${t}</span></div>${right}`;
@@ -1365,11 +1365,26 @@ function pushFeed(name,m,win,perfect,deathCh){
   else { if(pin) pin.classList.remove('pin'); list.prepend(el); }
   while(list.children.length>2)list.removeChild(list.lastChild);
 }
-const FEED_MAX_X=40;
+// What the other players in the feed show (set 2026-12-01):
+//   35% escape between 1.02x and 1.54x, 20% between 1.54x and 2.11x, 10% above 2.11x (up to the max win), 35% are trapped.
+// Every win shown is a real multiplier from one of the four levels' ladders, since other players are on any level.
+// In the two lower bands every value is equally likely; above 2.11x the chance falls with the square of the multiplier,
+// so most of those wins are just over 2.11x and a very big one is rare.
+const FEED_SPLIT={low:.35,mid:.20,high:.10}, FEED_LOW_TOP=1.54, FEED_MID_TOP=2.11;
+const FEED_POOL=(()=>{ const seen=new Set(), low=[], mid=[], high=[];
+  for(const v of VAULTS) for(let n=1;n<=v.N;n++){ const m=+mulOf(v,n).toFixed(2); if(seen.has(m)) continue; seen.add(m); (m<=FEED_LOW_TOP?low:m<=FEED_MID_TOP?mid:high).push(m); }
+  let sum=0; const cum=high.map(m=>sum+=1/(m*m));
+  return {low,mid,high,cum,sum}; })();
+function feedWin(u){
+  const any=a=>a[Math.floor(Math.random()*a.length)];
+  if(u<FEED_SPLIT.low) return any(FEED_POOL.low);
+  if(u<FEED_SPLIT.low+FEED_SPLIT.mid) return any(FEED_POOL.mid);
+  const r=Math.random()*FEED_POOL.sum; let i=FEED_POOL.cum.findIndex(c=>c>=r); if(i<0) i=FEED_POOL.high.length-1;
+  return FEED_POOL.high[i];
+}
 function botFeed(){if(HAS_AUDIO())AUDIO.feedTick();const name=NAMES[Math.floor(Math.random()*NAMES.length)];
-  // Half of the other players are trapped. The rest escape at a real multiplier of the ladder, most of them after a few rooms.
-  // A simulated player never shows a win above 40x: anything bigger in the feed is a real result (the player's own).
-  if(Math.random()<0.50){let n=1;while(n<24&&mul(n+1)<=FEED_MAX_X&&Math.random()<0.78)n++;pushFeed(name,mul(n),true,false);}
+  const u=Math.random();
+  if(u<FEED_SPLIT.low+FEED_SPLIT.mid+FEED_SPLIT.high) pushFeed(name,feedWin(u),true,false);
   else{let d=1;while(d<24&&Math.random()<VAULTS[vaultIdx].p)d++;pushFeed(name,0,false,false,d);}}
 
 //============ LOADING SCREEN ============
