@@ -106,7 +106,7 @@
 
   // ---------- beds: the music, and a faint drone when the music cannot play ----------
   // The continuous noise beds (torch roar, low room air, the rumble that rose with depth) were removed on 2026-11-30:
-  // together they read as a train in the background. The torch keeps its sparse crackles, the tomb its odd creak.
+  // together they read as a train in the background.
   function startBeds() {
     if (beds || !ctx) return;
     beds = {};
@@ -114,7 +114,7 @@
     { const d = ctx.createGain(), tr = ctx.createGain(); d.gain.value = .0001; tr.gain.value = 1; d.connect(tr).connect(bus.music);   // tr: a slow swell that multiplies the drone, so a silent drone stays silent
       for (const [fr, v] of [[ROOT / 4, 1], [ROOT / 4 * 1.5, .5], [ROOT / 2 * 1.002, .25]]) { const o = ctx.createOscillator(), og = ctx.createGain(); o.type = 'sine'; o.frequency.value = fr; og.gain.value = v; o.connect(og).connect(d); o.start(); }
       const lfo = ctx.createOscillator(), lg = ctx.createGain(); lfo.frequency.value = .09; lg.gain.value = .25; lfo.connect(lg).connect(tr.gain); lfo.start(); beds.drone = d; }
-    startMusic(); applyBeds(1.5); crackle(); detail();
+    startMusic(); applyBeds(1.5);
   }
   let musicEl = null, musicG = null;
   function startMusic() {         // streamed, not decoded up front, so a long track costs no load time
@@ -135,15 +135,8 @@
     beds.drone.gain.setTargetAtTime(down || musicOn ? .0001 : (inRound ? .075 : .05) * (ducked ? .25 : 1), t, time);
     if (musicG) musicG.gain.setTargetAtTime(down ? .04 : ducked ? .15 : .6, t, down || ducked ? .12 : Math.max(time, 1.2));
   }
-  function crackle() {
-    if (!ctx) return;
-    if (ctx.state === 'running' && now() > collapsedUntil) noise(rnd(.02, .06), { vol: rnd(.04, .13), type: 'highpass', freq: rnd(1500, 4200), attack: .002, to: 'amb' });
-    setTimeout(crackle, rnd(60, 420));
-  }
-  function detail() {            // the tomb settling: a creak or a sift of sand at long, uneven intervals
-    clearTimeout(detailT);
-    detailT = setTimeout(() => { if (ctx && ctx.state === 'running' && now() > collapsedUntil) { if (Math.random() < .5) play('creak', { vol: .18, rate: rnd(.6, .85), to: 'amb', pan: rnd(-.7, .7) }); else noise(rnd(.5, 1.1), { vol: .05, type: 'bandpass', freq: rnd(2500, 5000), q: .6, attack: .15, to: 'amb' }); } detail(); }, rnd(6000, 19000));
-  }
+  // No background noise generators: the torch crackle (a short hiss about four times a second) and the settling
+  // creaks were removed with the noise beds. Behind the game's own sounds there is only the music.
 
   // ---------- win motifs ----------
   function pluck(i, at, vol = .2, dur = .5) { tone(note(i), dur, { type: 'triangle', vol, at }); tone(note(i) * 2, dur * .6, { type: 'sine', vol: vol * .35, at, detune: 6 }); }
