@@ -251,7 +251,9 @@
     roundStart() { stopPours(); play('latch', { vol: .5, rate: .8 }); play('door', { vol: .25, rate: .7, at: .05 }); tone(ROOT / 2, .5, { type: 'sawtooth', vol: .05, slide: ROOT / 2 * 1.5 }); noise(.5, { vol: .07, type: 'bandpass', freq: 500, sweep: 1400, attack: .05 }); },
     /** GO DEEPER pressed: immediate confirm, then the run */
     deeperPress() { play('select', { vol: .65, to: 'ui' }); play('cloth', { vol: .3 }); noise(.35, { vol: .06, type: 'bandpass', freq: 700, sweep: 1600, attack: .08 }); },
-    step() { if (!play('step', { vol: rnd(.3, .42), rate: rnd(.92, 1.08) })) tone(170, .06, { type: 'sine', vol: .1, slide: 90 }); },
+    // Loud enough to sit above the music: at the old level (.3 to .42) a step measured about 2 dB under the track and
+    // could not be heard; at this level it is about 6 dB over it.
+    step() { if (!play('step', { vol: rnd(.8, 1), rate: rnd(.92, 1.08) })) tone(170, .06, { type: 'sine', vol: .1, slide: 90 }); },
     /** a room survived: one more step up a ladder of notes that never comes to rest */
     roomCleared(n) { const i = Math.min(n - 1, 13); pluck(i, 0, .15, .35); play('tick', { vol: .35, rate: 1 + i * .03 }); },
     /** a pebble drops from the ceiling */

@@ -739,6 +739,24 @@
   @media (orientation:landscape) and (max-height:500px){
     .abtn,.gbtn{font-size:1.02rem;letter-spacing:.5px}
   }
+  /* ---------- during a round the level row is gone (the level cannot be changed then) and the controls drop into
+     its place, so the buttons sit lower under the thumb and more of the vault shows. It stays that way until the
+     result card is closed, then the row comes back. The plaque keeps naming the level. `translate` is used so the
+     move animates and does not disturb the elements' own transforms ---------- */
+  .levels{transition:opacity .2s ease,translate .26s ease,visibility 0s}
+  .bets,.actions,.hz{transition:translate .28s cubic-bezier(.2,.8,.2,1)}
+  .toast{transition:opacity .3s,translate .28s cubic-bezier(.2,.8,.2,1)}
+  .frame.playing .levels{opacity:0;translate:0 12px;visibility:hidden;pointer-events:none;transition:opacity .2s ease,translate .26s ease,visibility 0s .2s}
+  .frame.playing .bets,.frame.playing .hz{translate:0 36px}
+  @media (orientation:portrait) and (max-width:700px){
+    .frame.playing .bets,.frame.playing .actions,.frame.playing .hz,.frame.playing .toast{translate:0 46px}
+    .frame.playing .plaque .cap{letter-spacing:.4px}
+    .frame.playing .plaque[data-c="long"] .cap{font-size:.5rem;letter-spacing:0}
+  }
+  @media (orientation:landscape) and (max-height:500px){
+    .frame.playing .bets,.frame.playing .hz{translate:0 34px}
+  }
+  @media (prefers-reduced-motion:reduce){ .levels,.bets,.actions,.hz,.toast{transition-duration:.01s} }
   /* the player's own line in the feed: gold, so it stands out from the other players */
   .fi.you .n{color:#ffd75a;font-weight:800}
   .fi.you .r{font-weight:900}
@@ -821,7 +839,7 @@
   <div class="rgline">DEMO — fun credits only · Provably Fair · 18+ · RTP 98%</div>
 </div>
 
-<script src="audio.js?v=11301335"></script>
+<script src="audio.js?v=12011100"></script>
 <script type="importmap">{"imports":{"three":"./vendor/three/three.module.min.js"}}</script>
 <script type="module" src="scene3d.js?v=12010900"></script>
 <script>
@@ -1191,7 +1209,7 @@ async function enterVault(){
   bets.forEach(b=>{b.live=b.on;b.took=0;b.tookAt=0;});
   nonce++; await newSeeds(); collapseAt=await drawCollapse();
   inRound=true; pos=0; setRoundUI(); setMult(0,false);
-  $('plaqueCap').textContent='ENTERING'; $('mult').textContent='1.00x'; showWin(fmt(stake));
+  setCap('ENTERING'); $('mult').textContent='1.00x'; showWin(fmt(stake));
   $('deeperBtn').firstChild.textContent='DEEPER'; betAt=performance.now(); $('deeperSub').textContent=`NEXT ROOM · ${mul(1).toFixed(2)}x`;
   refreshBets();
   setScene(SCENES.run,true); updateDanger(); hazardText(); refreshDepthBar();
@@ -1241,7 +1259,7 @@ async function goDeeper(){
   pos=target; sfx.advance();
   setMult(pos,true);
   $('plaque').classList.remove('punch'); void $('plaque').offsetWidth; $('plaque').classList.add('punch');
-  $('plaqueCap').textContent=`ROOM ${pos}`;
+  setCap(`${VAULTS[vaultIdx].name} · ROOM ${pos}`);   // the level row is hidden during a round, so the plaque names the level
   floaty(fmt(liveStake()*mul(pos)));
   refreshBets();
   $('deeperSub').textContent=(pos+1<=VAULTS[vaultIdx].N)?`NEXT ROOM · ${mul(pos+1).toFixed(2)}x`:'MAX WIN!';
@@ -1411,9 +1429,12 @@ $('deeperBtn').onclick=()=>inRound?goDeeper():enterVault();
 $('escapeBtn').onclick=()=>{if(!$('escapeBtn').classList.contains('dim'))doEscape(false);else sfx.denied();};
 // Draw the bet panels for where the round is. With two bets in a round, each panel turns into that bet's own
 // CASH OUT button for the round (the Enter key cashes out everything still inside).
+// the line under the plaque; a long one (HARDCORE with a room number) is flagged so narrow phones can set it a size smaller
+function setCap(t){ $('plaqueCap').textContent=t; $('plaque').dataset.c=t.length>=17?'long':''; }
 function refreshBets(){
   const dual=bets[1].on, m=pos>0?mul(pos):1;
   $('levels').classList.toggle('locked',inRound);
+  $('frame').classList.toggle('playing',inRound||ending);   // the level row is hidden and the controls sit lower until the result card is closed
   betIdx=bets[0].idx;
   bets.forEach((b,i)=>{ const el=$('bet'+i);
     el.classList.toggle('off',!b.on);
@@ -1427,7 +1448,7 @@ function refreshBets(){
   });
   $('addBet').classList.toggle('hide',dual||inRound);
   if(!inRound){ const t=roundStake(); $('deeperSub').textContent=`€${Number.isInteger(t)?t:t.toFixed(2)}`+(dual?' · 2 BETS':'');
-    $('mult').textContent='1.00x'; $('plaqueAmt').textContent=fmt(t); $('plaqueCap').textContent=VAULTS[vaultIdx].name+' LEVEL'; refreshDepthBar(); return; }
+    $('mult').textContent='1.00x'; $('plaqueAmt').textContent=fmt(t); setCap(VAULTS[vaultIdx].name+' LEVEL'); refreshDepthBar(); return; }
   $('escapeBtn').firstChild.textContent=liveBets().length>1?'ESCAPE ALL':'ESCAPE';
   $('escapeBtn').classList.toggle('dim',pos===0);
   $('escapeSub').textContent=pos===0?'TAKE THE TREASURE':'TAKE '+fmt(liveStake()*m);
