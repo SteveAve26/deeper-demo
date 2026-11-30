@@ -957,7 +957,10 @@ function step(dt, real = dt) {
   }
   shake *= Math.pow(collapsed ? .45 : .25, dt); const sh = shake * .35 + heat * .012;
   const bob = running ? Math.sin(now * .021) * .05 : 0, orbit = cheering ? Math.sin(eventT * .7) * .9 : 0;
-  const rx = (Math.sin(now * .047) + Math.sin(now * .083 + 1.3) * .6 + (Math.random() - .5) * .5) * sh * .5, ry = (Math.sin(now * .061 + .7) + Math.sin(now * .029) * .7 + (Math.random() - .5) * .5) * sh * .5;
+  // The steady unease that grows with depth is a smooth sway. The frame-by-frame random tremble belongs to real jolts only
+  // (a rumble, the collapse): applied all the time it made the walls shimmer whenever he stood still deep in the vault.
+  const jolt = shake * .35 * .25;
+  const rx = (Math.sin(now * .047) + Math.sin(now * .083 + 1.3) * .6) * sh * .5 + (Math.random() - .5) * jolt, ry = (Math.sin(now * .061 + .7) + Math.sin(now * .029) * .7) * sh * .5 + (Math.random() - .5) * jolt;
   camera.position.set(cam.x + orbit + rx, cam.y + bob + ry, camZ + cam.z);
   camera.lookAt(cam.lx, cam.ly, camZ + cam.lz);
   camera.rotation.z += Math.sin(now * .038 + 2) * sh * .035;
@@ -979,7 +982,9 @@ function step(dt, real = dt) {
   const dim = collapsed ? Math.max(.7, 1 - eventT * .6) : 1;
   C1.setHex(0xffb070).lerp(C2.setHex(0xff6a34), collapsed ? .6 : heat * .8);
   for (const f of flames) {
-    const n = .82 + .18 * Math.sin(now * .013 + f.seed) + .10 * Math.sin(now * .031 + f.seed * 3) + (Math.random() - .5) * (.06 + heat * .22 + (collapsed ? .5 : 0));
+    // torch flicker: smooth waves that get livelier with depth. No frame-by-frame random jump, which strobed the light
+    // on the walls beside each torch; that is kept for the collapse alone.
+    const n = .82 + .18 * Math.sin(now * .013 + f.seed) + .10 * Math.sin(now * .031 + f.seed * 3) + Math.sin(now * .043 + f.seed * 5) * Math.sin(now * .0171 + f.seed * 2) * (.06 + heat * .08) + (collapsed ? (Math.random() - .5) * .5 : 0);
     f.flame.scale.set(f.sx * (.9 + n * .15), f.sy * n, 1); f.halo.material.opacity = .3 * n * dim;
     if (f.upright) { f.upright.parent.getWorldQuaternion(Q); f.upright.quaternion.copy(Q.invert()); }
     for (const t of f.tongues) {

@@ -739,6 +739,9 @@
   @media (orientation:landscape) and (max-height:500px){
     .abtn,.gbtn{font-size:1.02rem;letter-spacing:.5px}
   }
+  /* the player's own line in the feed: gold, so it stands out from the other players */
+  .fi.you .n{color:#ffd75a;font-weight:800}
+  .fi.you .r{font-weight:900}
 </style>
 </head>
 <body>
@@ -818,9 +821,9 @@
   <div class="rgline">DEMO — fun credits only · Provably Fair · 18+ · RTP 98%</div>
 </div>
 
-<script src="audio.js?v=11300556"></script>
+<script src="audio.js?v=11301335"></script>
 <script type="importmap">{"imports":{"three":"./vendor/three/three.module.min.js"}}</script>
-<script type="module" src="scene3d.js?v=11300556"></script>
+<script type="module" src="scene3d.js?v=11301335"></script>
 <script>
 // true once the 3D scene (scene3d.js) has loaded and taken over from the 2D picture scene
 const S3D = () => !!(window.SCENE3D && window.SCENE3D.ready);
@@ -1255,7 +1258,7 @@ async function doEscape(auto,which){
   if(which!=null && liveBets().length>1){
     const b=bets[which]; b.live=false; b.took=stakeOf(b)*mul(pos); b.tookAt=pos;
     balance+=b.took; $('bal').textContent=fmt(balance);
-    sfx.take(); floaty('+'+fmt(b.took)); refreshBets(); hazardText();
+    sfx.take(); floaty('+'+fmt(b.took)); youFeedAmt=b.took; pushFeed('YOU',mul(pos),true,false); refreshBets(); hazardText();
     return;
   }
   busy=true;
@@ -1310,7 +1313,7 @@ function showTrapped(deathChamber,lost){
 }
 function closeOverlay(){
   sfx.dismiss();
-  $('frame').classList.remove('over'); ending=false;
+  $('frame').classList.remove('over'); ending=false; if($('feedList').querySelector('.fi.pin')) youPinUntil=performance.now()+6000;   // the feed is visible again: keep the player's line up a while longer
   $('scrim').className='scrim'; pos=0; setMult(0,false); hitShake=0; camBlurT=0; setIdleUI();
 }
 
@@ -1346,6 +1349,7 @@ function openHelp(){
 //============ FEED ============
 const NAMES=['marco_dives','lena_k','kwame_88','amara.b','tomas_v','obsidian_rex','pharaoh_jr','zara99','deepdan','nour_x','viktor','samba_t','rey_88','mina'];
 const TITLES=['EXPLORER','SURVIVOR','TREASURE SEEKER','VAULT MASTER','DEEP DIVER','THE DEEPEST · S1'];
+let youPinUntil=0;   // until when the player's own feed line stays pinned
 function pushFeed(name,m,win,perfect,deathCh){
   const list=$('feedList'); const t=name==='YOU'?'DEEP DIVER':TITLES[Math.floor(Math.random()*TITLES.length)];
   let right;
@@ -1353,7 +1357,13 @@ function pushFeed(name,m,win,perfect,deathCh){
   else right=`<div class="r l">trapped<small>room ${deathCh||Math.ceil(Math.random()*10)}</small></div>`;
   const el=document.createElement('div'); el.className='fi';
   el.innerHTML=`<div><span class="n">${name}</span><span class="t">${t}</span></div>${right}`;
-  list.prepend(el); while(list.children.length>2)list.removeChild(list.lastChild);   // the feed shows two lines
+  // The feed shows two lines. The player's own result is pinned to the top line for a few seconds (and until a little
+  // after the result card is closed, since the card hides the feed); other players' results only replace the second line.
+  const pin=list.querySelector('.fi.pin');
+  if(name==='YOU'){ if(pin) pin.remove(); el.classList.add('you','pin'); list.prepend(el); youPinUntil=performance.now()+9000; }
+  else if(pin&&performance.now()<youPinUntil) pin.after(el);
+  else { if(pin) pin.classList.remove('pin'); list.prepend(el); }
+  while(list.children.length>2)list.removeChild(list.lastChild);
 }
 const FEED_MAX_X=40;
 function botFeed(){if(HAS_AUDIO())AUDIO.feedTick();const name=NAMES[Math.floor(Math.random()*NAMES.length)];
