@@ -63,7 +63,6 @@
   .pill{background:rgba(14,9,3,.78);border:1.5px solid var(--gold-dark);border-radius:9px;padding:6px 13px;backdrop-filter:blur(3px);text-align:right}
   .pill .v{color:var(--gold);font-size:.92rem;letter-spacing:1px}
   .pill .k{font-family:'Segoe UI';font-size:.52rem;letter-spacing:2px;color:var(--muted)}
-  .pill.jp .v{text-shadow:0 0 14px rgba(243,193,75,.6)}
   .ico{background:rgba(14,9,3,.78);border:1.5px solid #3a2c12;border-radius:8px;width:34px;height:34px;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:.9rem;cursor:pointer}
   .ico:hover{border-color:var(--gold-dark);color:var(--gold)}
 
@@ -157,7 +156,6 @@
     box-shadow:0 0 0 3px var(--gold-dim) inset,0 0 0 5px #3a2a0c inset;
     font-size:1.5rem;letter-spacing:3px;color:var(--gold);text-shadow:0 0 22px rgba(243,193,75,.5);text-align:center;animation:pop .4s}
   .banner.bad{color:#ff8a70;box-shadow:0 0 0 3px #a85a3a inset,0 0 0 5px #3a1a0c inset}
-  .banner.jp{color:#fff;background:linear-gradient(180deg,#3a2a08,#1a1204);box-shadow:0 0 0 3px var(--gold) inset,0 0 40px rgba(243,193,75,.8);animation:jpglow 1s infinite}
   @keyframes jpglow{50%{box-shadow:0 0 0 3px #fff inset,0 0 60px rgba(243,193,75,1)}}
   .hugex{font-size:4.2rem;letter-spacing:2px;color:var(--gold);text-shadow:0 0 40px rgba(243,193,75,.6),0 3px 0 #5a3f0a;font-variant-numeric:tabular-nums;animation:pop .45s}
   @keyframes pop{0%{transform:scale(.3);opacity:0}70%{transform:scale(1.1)}100%{transform:scale(1)}}
@@ -549,6 +547,8 @@
     .winbox{bottom:104px}
     .hz{bottom:106px}
   }
+  /* ---------- phones held upright: the balance sits alone under the top row, at its own width ---------- */
+  @media (orientation:portrait) and (max-width:700px){ .topright .pill{flex:none;padding:4px 14px 5px} }
 </style>
 </head>
 <body>
@@ -561,7 +561,7 @@
     <div class="ld-msg" id="ldMsg" aria-live="polite">Lighting the torches…</div>
     <button class="ld-enter" id="ldEnter" hidden>ENTER THE VAULT</button>
   </div>
-  <div class="ld-foot">DEMO — fun credits only · 18+ · RTP 97%</div>
+  <div class="ld-foot">DEMO — fun credits only · 18+ · RTP 98%</div>
 </div>
 <div class="frame" id="frame">
   <div class="stage" id="stage">
@@ -579,7 +579,6 @@
 
   <div class="logo">DEEPER<small>HOW DEEP WILL YOU GO?</small></div>
   <div class="topright">
-    <div class="pill jp"><div class="v" id="jp">🏺 €4,318.62</div><div class="k">PHARAOH'S JACKPOT</div></div>
     <div class="pill"><div class="v" id="bal">€100,000.00</div><div class="k">BALANCE</div></div>
     <div class="ico" id="pfBtn" title="Provably Fair">🛡️</div>
     <div class="ico" id="sndBtn" title="Sound">🔊</div>
@@ -625,7 +624,7 @@
   <div class="toast" id="toast"></div>
   <div class="scrim" id="scrim"></div>
   <div class="modal" id="modal"><div class="mcard" id="mcard"></div></div>
-  <div class="rgline">DEMO — fun credits only · Provably Fair · 18+ · Cosmetics never affect odds · RTP 97%</div>
+  <div class="rgline">DEMO — fun credits only · Provably Fair · 18+ · RTP 98%</div>
 </div>
 
 <script src="audio.js"></script>
@@ -636,9 +635,9 @@
 const S3D = () => !!(window.SCENE3D && window.SCENE3D.ready);
 document.addEventListener('scene3d-ready',()=>document.getElementById('frame').classList.add('s3d'));
 //============ CONFIG (locked math — unchanged & verified) ============
-const RTP = 0.97;
+const RTP = 0.98;
 // ONE vault, no level choice. It feels endless: there is no "last room" on screen.
-// The only stop is the 10,000x max-win cap — room 46 pays 8,939.94x and room 47 would pay 10,902x,
+// The only stop is the 10,000x max-win cap — room 46 pays 9,032.10x and room 47 would pay 11,015x,
 // so a player who survives room 46 (about 1 round in 9,216) is auto-escaped there.
 const VAULTS = [
   {name:'THE VAULT', p:0.82, N:46, key:'vault'},
@@ -647,7 +646,7 @@ const HEAT_ROOMS = 20;                       // rooms over which the atmosphere 
 const heat = () => inRound ? Math.min(1, pos/HEAT_ROOMS) : 0;
 const SCENES = {entrance:'art/scene-1-entrance.png', run:'art/scene-2-run.png', unstable:'art/scene-3-unstable.png', collapse:'art/scene-4-collapse.png'};
 
-let balance=100000, jackpot=4318.62, betIdx=4, vaultIdx=0;
+let balance=100000, betIdx=4, vaultIdx=0;
 // One or two bets ride the same round (the same vault, the same collapse room). Each is settled on its own:
 // taken out at the multiplier of the room it left from, or lost if it is still in when the vault falls.
 // `on` = part of the round, `live` = still inside, `took` = what it was paid, `tookAt` = the room it left from.
@@ -846,7 +845,6 @@ const sfx={
   notify:()=>HAS_AUDIO()?AUDIO.notify():beep(880,.05,'sine',.08),
   toggle:(on)=>HAS_AUDIO()?AUDIO.toggle(on):beep(on?760:520,.05,'square',.08),
   dismiss:()=>HAS_AUDIO()?AUDIO.dismiss():beep(660,.06,'square',.1),
-  jackpot:()=>{ if(HAS_AUDIO()) return AUDIO.jackpot(); [523,659,784,988,1319,1568,2093].forEach((f,i)=>setTimeout(()=>beep(f,.4,'triangle',.22),i*90));},
 };
 
 //============ PARTICLE + CAMERA ENGINE ============
@@ -983,7 +981,7 @@ async function enterVault(){
   const stake=roundStake();
   if(balance<stake){sfx.denied();toast(bets[1].on?'Not enough balance for both bets':'Not enough balance — top up below');return;}
   busy=true; sfx.enter();
-  balance-=stake; jackpot+=stake*0.001; $('bal').textContent=fmt(balance);
+  balance-=stake; $('bal').textContent=fmt(balance);
   bets.forEach(b=>{b.live=b.on;b.took=0;b.tookAt=0;});
   nonce++; await newSeeds(); collapseAt=await drawCollapse();
   inRound=true; pos=0; setRoundUI(); setMult(0,false);
@@ -1001,7 +999,6 @@ async function goDeeper(){
   if(busy||!inRound||performance.now()-betAt<450)return;
   busy=true; sfx.deeper();
   const target=pos+1;
-  const jackHit=Math.random()<0.0028;   // demo-only stand-in for the stake-weighted trigger in the math spec
   // RUN: the explorer runs away from the camera into the corridor; the camera only drifts after him.
   // Then a dip to dark through the doorway and the next room starts with him in front again.
   if(S3D()){
@@ -1043,7 +1040,6 @@ async function goDeeper(){
   refreshBets();
   $('deeperSub').textContent=(pos+1<=VAULTS[vaultIdx].N)?`NEXT ROOM · ${mul(pos+1).toFixed(2)}x`:'MAX WIN!';
   setScene(tierScene(),true); updateDanger(); hazardText(); refreshDepthBar();
-  if(jackHit){busy=false;return triggerJackpot();}
   if(pos>=VAULTS[vaultIdx].N){setTimeout(()=>doEscape(true),420);}
   busy=false;
 }
@@ -1109,21 +1105,6 @@ function showTrapped(deathChamber,lost){
   lastReveal={serverSeed,serverHash,clientSeed,nonce,collapseAt:deathChamber,cleared:pos,vault:v.name};
   pushFeed('YOU',0,false,false,deathChamber);
 }
-function triggerJackpot(){
-  $('frame').classList.add('over');
-  $('hz').textContent='';
-  const won=jackpot; balance+=won; $('bal').textContent=fmt(balance);
-  sfx.jackpot(); spawnCoins(140); hitShake=6;
-  $('scrim').className='scrim show';
-  $('scrim').innerHTML=`
-    <div class="banner jp">🏺 PHARAOH'S JACKPOT! 🏺</div>
-    <div class="hugex">${fmt(won)}</div>
-    <div class="revl">The vault of gold opens — you've hit the progressive jackpot, paid <b>on top</b> of your round!</div>
-    <div class="disc">👑 Mythic cosmetic unlocked: <b>Heir of the Pharaoh</b> title</div>
-    <div class="cbtns"><button class="cont" onclick="closeOverlay()">COLLECT & CONTINUE</button></div>`;
-  jackpot=1000; $('jp').textContent='🏺 '+fmt(jackpot); inRound=false;
-  pushFeed('YOU',0,true,false,0,won);
-}
 function closeOverlay(){
   sfx.dismiss();
   $('frame').classList.remove('over'); ending=false;
@@ -1152,8 +1133,8 @@ function openHelp(){
     <p>② Tap <b>DEEPER</b> to run to the next room. Every room you pass makes your treasure bigger.</p>
     <p>③ Tap the green <b>CASH OUT</b> button to escape and keep your treasure. If the vault falls down while you are inside, you lose your bet.</p>
     <p>➕ Tap <b>+ BET 2</b> to place a second bet on the same round. Each bet has its own <b>CASH OUT</b> button, so you can cash one out early and let the other go deeper. A bet still inside when the vault falls is lost.</p>
-    <p>④ The chance of the vault falling is the <b>same in every room: 18%</b>. It never gets more or less likely. The biggest prize is <b>8,939x</b> your bet, after 46 rooms.</p>
-    <p>⑤ RTP 97%. 0.1% of every bet feeds the <b>Pharaoh's Jackpot</b>, which can hit on any DEEPER tap.</p>
+    <p>④ The chance of the vault falling is the <b>same in every room: 18%</b>. It never gets more or less likely. The biggest prize is <b>9,032x</b> your bet, after 46 rooms.</p>
+    <p>⑤ The game returns <b>98%</b> of all bets to players over time (RTP 98%), wherever you choose to cash out.</p>
     <p style="color:#8adfff">Demo with fun credits (auto-tops-up). Keys: Space=bet / go deeper · Enter=cash out everything · T=turbo.</p>
     <button class="mclose" onclick="closeModal()">GOT IT</button>`;
 }
@@ -1161,19 +1142,18 @@ function openHelp(){
 //============ FEED ============
 const NAMES=['marco_dives','lena_k','kwame_88','amara.b','tomas_v','obsidian_rex','pharaoh_jr','zara99','deepdan','nour_x','viktor','samba_t','rey_88','mina'];
 const TITLES=['EXPLORER','SURVIVOR','TREASURE SEEKER','VAULT MASTER','DEEP DIVER','THE DEEPEST · S1'];
-function pushFeed(name,m,win,perfect,deathCh,jpWon){
+function pushFeed(name,m,win,perfect,deathCh){
   const list=$('feedList'); const t=name==='YOU'?'DEEP DIVER':TITLES[Math.floor(Math.random()*TITLES.length)];
   let right;
-  if(jpWon)right=`<div class="r w">JACKPOT<small>+${fmt(jpWon)}</small></div>`;
-  else if(win)right=`<div class="r w">${m.toFixed(2)}x<small>${perfect?'⚡ ':''}+${fmt(name==='YOU'?youFeedAmt:BETS[betIdx])}</small></div>`;
+  if(win)right=`<div class="r w">${m.toFixed(2)}x<small>${perfect?'⚡ ':''}+${fmt(name==='YOU'?youFeedAmt:BETS[betIdx])}</small></div>`;
   else right=`<div class="r l">trapped<small>room ${deathCh||Math.ceil(Math.random()*10)}</small></div>`;
   const el=document.createElement('div'); el.className='fi';
   el.innerHTML=`<div><span class="n">${name}</span><span class="t">${t}</span></div>${right}`;
   list.prepend(el); while(list.children.length>7)list.removeChild(list.lastChild);
 }
 function botFeed(){if(HAS_AUDIO())AUDIO.feedTick();const name=NAMES[Math.floor(Math.random()*NAMES.length)];
-  // 60% of the other players are trapped. The rest escape at a real multiplier of the ladder, most of them after a few rooms.
-  if(Math.random()<0.40){let n=1;while(n<24&&Math.random()<0.72)n++;pushFeed(name,mul(n),true,false);}
+  // Half of the other players are trapped. The rest escape at a real multiplier of the ladder, most of them after a few rooms.
+  if(Math.random()<0.50){let n=1;while(n<24&&Math.random()<0.78)n++;pushFeed(name,mul(n),true,false);}
   else{let d=1;while(d<24&&Math.random()<0.82)d++;pushFeed(name,0,false,false,d);}}
 
 //============ LOADING SCREEN ============
@@ -1281,7 +1261,6 @@ document.addEventListener('keydown',e=>{
 
 //============ TIMERS ============
 setInterval(()=>{if(balance<1&&!inRound){balance=100000;$('bal').textContent=fmt(balance);sfx.notify();toast('Demo credits topped up to €100,000');}},1500);
-setInterval(()=>{jackpot+=Math.random()*0.06;if(!$('scrim').innerHTML.includes('JACKPOT'))$('jp').textContent='🏺 '+fmt(jackpot);},850);
 // live feed: a new result from another player after a random gap of 0.1 to 1.5 seconds
 // live feed: a new result every 0.1 to 1.2 seconds on every screen size
 const calmFeed=matchMedia('(orientation:portrait) and (max-width:700px), (orientation:landscape) and (max-height:500px)');
