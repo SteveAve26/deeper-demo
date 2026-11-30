@@ -253,7 +253,14 @@
     deeperPress() { play('select', { vol: .65, to: 'ui' }); play('cloth', { vol: .3 }); noise(.35, { vol: .06, type: 'bandpass', freq: 700, sweep: 1600, attack: .08 }); },
     // Loud enough to sit above the music: at the old level (.3 to .42) a step measured about 2 dB under the track and
     // could not be heard; at this level it is about 6 dB over it.
-    step() { if (!play('step', { vol: rnd(.8, 1), rate: rnd(.92, 1.08) })) tone(170, .06, { type: 'sine', vol: .1, slide: 90 }); },
+    // The sampled footstep is a low thud: almost all of it is under 500 Hz, which a phone speaker does not reproduce, so
+    // on a phone the steps were silent however loud they were set. Each step therefore also gets a short gritty scuff
+    // around 2 kHz (measured about 12 dB over the music in that range). It does not depend on the sample files, so it is
+    // also what is heard where the browser cannot decode them.
+    step() {
+      if (!play('step', { vol: rnd(.8, 1), rate: rnd(.92, 1.08) })) tone(170, .06, { type: 'sine', vol: .1, slide: 90 });
+      noise(.07, { vol: rnd(.5, .65), type: 'bandpass', freq: rnd(1500, 2400), q: .9, attack: .004 });
+    },
     /** a room survived: one more step up a ladder of notes that never comes to rest */
     roomCleared(n) { const i = Math.min(n - 1, 13); pluck(i, 0, .15, .35); play('tick', { vol: .35, rate: 1 + i * .03 }); },
     /** a pebble drops from the ceiling */
