@@ -16,7 +16,9 @@
   const MUSIC = 'audio/music/osiris_tomb_loop.mp3';
   // sound name -> sample files (several = variations, never the same one twice running)
   const FILES = {
-    step: ['footstep_concrete_000', 'footstep_concrete_001', 'footstep_concrete_002', 'footstep_concrete_003', 'footstep_concrete_004'],
+    // the run: real footsteps on stone (Fantozzi, CC0, see sfx/steps/STEPS-LICENSE.txt; FLAC, which every iPhone decodes)
+    step: ['steps/Fantozzi-StoneL1.flac', 'steps/Fantozzi-StoneR1.flac', 'steps/Fantozzi-StoneL2.flac', 'steps/Fantozzi-StoneR2.flac', 'steps/Fantozzi-StoneL3.flac', 'steps/Fantozzi-StoneR3.flac'],
+    stepThud: ['footstep_concrete_000', 'footstep_concrete_001', 'footstep_concrete_002', 'footstep_concrete_003', 'footstep_concrete_004'],
     rock: ['impactMining_000', 'impactMining_001', 'impactMining_002', 'impactMining_003', 'impactMining_004'],
     thud: ['impactPunch_heavy_000', 'impactPunch_heavy_001'],
     body: ['impactSoft_heavy_000', 'impactSoft_heavy_001'],
@@ -253,13 +255,12 @@
     deeperPress() { play('select', { vol: .65, to: 'ui' }); play('cloth', { vol: .3 }); noise(.35, { vol: .06, type: 'bandpass', freq: 700, sweep: 1600, attack: .08 }); },
     // Loud enough to sit above the music: at the old level (.3 to .42) a step measured about 2 dB under the track and
     // could not be heard; at this level it is about 6 dB over it.
-    // The sampled footstep is a low thud: almost all of it is under 500 Hz, which a phone speaker does not reproduce, so
-    // on a phone the steps were silent however loud they were set. Each step therefore also gets a short gritty scuff
-    // around 2 kHz (measured about 12 dB over the music in that range). It does not depend on the sample files, so it is
-    // also what is heard where the browser cannot decode them.
+    // A heavy running step is two real recordings together: a boot landing on stone (nearly all of it above 1 kHz, so a
+    // phone speaker carries it; measured about 18 dB over the music in that range) and under it the low concrete thud
+    // (almost nothing above 500 Hz: the weight, heard on headphones and PC speakers, silent on a phone).
     step() {
-      if (!play('step', { vol: rnd(.8, 1), rate: rnd(.92, 1.08) })) tone(170, .06, { type: 'sine', vol: .1, slide: 90 });
-      noise(.07, { vol: rnd(.5, .65), type: 'bandpass', freq: rnd(1500, 2400), q: .9, attack: .004 });
+      const a = play('step', { vol: rnd(.32, .42), rate: rnd(.86, .96), pan: rnd(-.15, .15) }), b = play('stepThud', { vol: rnd(.5, .65), rate: rnd(.9, 1.02) });
+      if (!a && !b) tone(170, .06, { type: 'sine', vol: .1, slide: 90 });
     },
     /** a room survived: one more step up a ladder of notes that never comes to rest */
     roomCleared(n) { const i = Math.min(n - 1, 13); pluck(i, 0, .15, .35); play('tick', { vol: .35, rate: 1 + i * .03 }); },
