@@ -716,6 +716,20 @@
     .lv{font-size:.66rem;height:24px}
     #steps i{font-size:.66rem}
   }
+  /* ---------- lighter button lettering: no added weight, tighter letter spacing, a touch smaller on the two main buttons ---------- */
+  .abtn,.gbtn{letter-spacing:.6px}
+  .betbox.live .take{letter-spacing:.6px}
+  /* a lighter typeface for the button labels: bold, not the extra-heavy one used for the big numbers */
+  .abtn,.gbtn,.betbox.live .take,.betbox .take small,.abtn.betmode small{font-family:'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;font-weight:700}
+  @media (orientation:portrait) and (max-width:700px){
+    .abtn,.gbtn{font-size:1.08rem;letter-spacing:.5px}
+    .betbox.live .take{letter-spacing:.5px}
+    .betbox .take small{font-size:1.1rem}
+    .lv{letter-spacing:0}
+  }
+  @media (orientation:landscape) and (max-height:500px){
+    .abtn,.gbtn{font-size:1.02rem;letter-spacing:.5px}
+  }
 </style>
 </head>
 <body>
