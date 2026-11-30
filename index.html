@@ -529,7 +529,6 @@
     .abtn.betmode small{font-size:.86rem}
     .winbox{bottom:calc(196px + var(--sab))}
     .hz{bottom:calc(198px + var(--sab))}
-    .frame:has(.winbox.solo) .hz{max-width:calc(100% - 20px)}
     .toast{bottom:calc(258px + var(--sab))}
   }
   @media (orientation:landscape) and (max-height:500px){
@@ -549,36 +548,45 @@
   }
   /* ---------- phones held upright: the balance sits alone under the top row, at its own width ---------- */
   @media (orientation:portrait) and (max-width:700px){ .topright .pill{flex:none;padding:4px 14px 5px} }
-  /* ---------- risk levels: a slim row of four buttons at the very bottom of the screen, under the bet controls.
-     Chosen between rounds; during a round the row stays in place, locked, and shows the level being played ---------- */
+  /* ---------- top middle: the plaque (multiplier, its value in money, room or level) and under it the multipliers
+     of the next rooms. Both are on screen before the round as well. Bottom row: the four risk levels, locked during a round ---------- */
   .levels{position:absolute;left:18px;bottom:22px;z-index:6;display:flex;gap:3px;padding:3px;zoom:var(--ui,1);border-radius:99px;
     background:rgba(14,9,4,.92);border:1px solid rgba(226,178,74,.45)}
   .frame.over .levels{opacity:0;pointer-events:none}
   .lv{min-width:84px;height:24px;padding:0 8px;border:0;border-radius:99px;background:transparent;color:#d9c79a;cursor:pointer;white-space:nowrap;
-    font-family:'Arial Black','Segoe UI',sans-serif;font-size:.6rem;letter-spacing:.4px;line-height:1;display:flex;align-items:center;justify-content:center;gap:4px}
-  .lv small{font-family:'Segoe UI',sans-serif;font-weight:700;font-size:.58rem;letter-spacing:0;color:#a8956a}
+    font-family:'Arial Black','Segoe UI',sans-serif;font-size:.6rem;letter-spacing:.4px;line-height:1;display:flex;align-items:center;justify-content:center}
   .lv.sel{background:linear-gradient(180deg,#ffe066 0%,#f4b52c 55%,#c47f12 100%);color:#2a1802;box-shadow:0 0 0 1.5px #fff0b0 inset}
-  .lv.sel small{color:#4a2e06}
   .levels.locked{pointer-events:none}
   .levels.locked .lv:not(.sel){opacity:.35}
+  .steps{margin-top:24px;gap:3px;padding:3px;border-radius:99px;background:rgba(14,9,4,.88);border:1px solid rgba(226,178,74,.45);pointer-events:none}
+  #steps i{font-style:normal;width:auto;min-width:54px;height:22px;padding:0 6px;border:0;border-radius:99px;background:transparent;box-shadow:none;transform:none;white-space:nowrap;
+    color:#d9c79a;font-family:'Arial Black','Segoe UI',sans-serif;font-size:.6rem;letter-spacing:.3px;line-height:1;display:flex;align-items:center;justify-content:center;font-variant-numeric:tabular-nums}
+  #steps i.next{background:linear-gradient(180deg,#ffe066 0%,#f4b52c 55%,#c47f12 100%);color:#2a1802;box-shadow:0 0 0 1.5px #fff0b0 inset}
+  #steps i:nth-child(n+4){opacity:.78}
+  #steps i:nth-child(n+5){opacity:.6}
+  .plaque .amt{font-family:'Arial Black','Segoe UI',sans-serif;font-size:1.15rem;line-height:1.15;letter-spacing:.5px;color:#a9ee88;text-shadow:0 2px 0 #1d4a12;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .winbox{display:none!important}
   .bets{bottom:58px}
   .actions{bottom:22px}
+  .hz{bottom:156px}
   @media (orientation:portrait) and (max-width:700px){
     .levels{left:10px;right:10px;bottom:calc(22px + var(--sab))}
-    .lv{flex:1;min-width:0;padding:0 2px;gap:3px;font-size:.56rem}
-    .lv small{font-size:.56rem}
+    .lv{flex:1;min-width:0;padding:0 2px;font-size:.58rem}
+    .plaque .amt{font-size:1rem}
+    .steps{margin-top:22px}
     .actions{bottom:calc(64px + var(--sab))}
     .bets{bottom:calc(148px + var(--sab))}
-    .winbox{bottom:calc(230px + var(--sab))}
-    .hz{bottom:calc(232px + var(--sab))}
+    .hz{bottom:calc(232px + var(--sab));max-width:calc(100% - 20px)}
     .toast{bottom:calc(292px + var(--sab))}
   }
   @media (orientation:landscape) and (max-height:500px){
     .levels{bottom:20px}
     .lv{min-width:74px;height:22px}
+    #steps i{min-width:48px;height:20px}
+    .plaque .amt{font-size:1rem}
+    .steps{margin-top:22px}
     .bets{bottom:54px}
     .actions{bottom:20px}
-    .winbox{bottom:140px}
     .hz{bottom:142px}
   }
 </style>
@@ -617,11 +625,11 @@
     <div class="ico" id="helpBtn" title="How to play">?</div>
   </div>
 
-  <div class="plaque" id="plaque"><div class="x" id="mult">1.00x</div><div class="cap" id="plaqueCap">ROOM 0</div></div>
+  <div class="plaque" id="plaque"><div class="x" id="mult">1.00x</div><div class="amt" id="plaqueAmt" aria-label="Your winnings now"></div><div class="cap" id="plaqueCap">ROOM 0</div></div>
   <div class="feed"><h3>LIVE EXPEDITIONS <b>●</b></h3><div class="list" id="feedList"></div></div>
   <div class="winbox" id="winbox"><div class="v" id="pwin">€0.00</div><div class="k">YOUR TREASURE</div></div>
   <div class="hz" id="hz"></div>
-  <div class="steps" id="steps"></div>
+  <div class="steps" id="steps" aria-label="Multipliers of the next rooms"></div>
 
   <div class="levels" id="levels" role="radiogroup" aria-label="Risk level"></div>
   <div class="bets" id="bets">
@@ -981,19 +989,23 @@ function updateDanger(){
 }
 // Plain hint line — no fake danger warnings: the chance of a collapse is the same in every room.
 function hazardText(){ $('hz').textContent = !inRound ? '' : pos===0 ? 'Tap DEEPER to run to the next room!' : 'Go deeper for more — or escape and keep your treasure?'; }
-// Progress dots: a sliding window of 7 rooms, so there is never a visible "end".
+// The row under the top plaque: the multipliers of the next rooms, the very next one highlighted. It is on screen
+// before the round too, so the player sees what the chosen level pays while picking it. No "last room" is ever shown.
+const fmtX=m=>m<100?m.toFixed(2)+'x':Math.floor(m).toLocaleString('en-US')+'x';
 function refreshDepthBar(){
-  const s=$('steps'); if(!inRound){s.innerHTML='';return;}
-  const first=Math.max(1,pos-3); let out='';
-  for(let r=first;r<first+7;r++) out+=`<i class="${r<=pos?'on':''} ${r===pos?'now':''}"></i>`;
-  s.innerHTML=out;
+  const N=VAULTS[vaultIdx].N, at=inRound?pos:0; let out='';
+  for(let n=at+1;n<=Math.min(N,at+5);n++) out+=`<i class="${n===at+1?'next':''}">${fmtX(mul(n))}</i>`;
+  $('steps').innerHTML=out||'<i class="next">MAX WIN</i>';
 }
 function floaty(txt){const el=document.createElement('div');el.className='floaty';el.textContent=txt;$('frame').appendChild(el);setTimeout(()=>el.remove(),1000);}
+function showWin(text){ $('pwin').textContent=text; $('plaqueAmt').textContent=text; }   // what the bets still inside are worth right now
 function setMult(n,animate){
   const target=n>0?mul(n):1;
   if(animate){const start=parseFloat($('mult').textContent)||1,t0=performance.now(),dur=420;
-    (function step(t){const k=Math.min(1,(t-t0)/dur);const val=start+(target-start)*k;$('mult').textContent=val.toFixed(2)+'x';$('pwin').textContent=fmt(liveStake()*val);if(k<1)requestAnimationFrame(step);})(t0);
-  } else {$('mult').textContent=target.toFixed(2)+'x';$('pwin').textContent=fmt(liveStake()*target);}
+    (function step(t){const k=Math.min(1,(t-t0)/dur);const val=start+(target-start)*k;$('mult').textContent=val.toFixed(2)+'x';showWin(fmt(liveStake()*val));if(k<1)requestAnimationFrame(step);})(t0);
+    // the count-up is drawn frame by frame; if the browser is not drawing frames (tab in the background), still land on the exact value
+    setTimeout(()=>{ if(inRound&&pos===n){ $('mult').textContent=target.toFixed(2)+'x'; showWin(fmt(liveStake()*target)); } },dur+80);
+  } else {$('mult').textContent=target.toFixed(2)+'x';showWin(fmt(liveStake()*target));}
 }
 function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('show'),1800);}
 const BETS=[1,2,3,5,10,15,20,25,50,75,100,150,200,250,500,1000];   // demo stake ladder; a real operator sets its own limits
@@ -1002,7 +1014,7 @@ const BETS=[1,2,3,5,10,15,20,25,50,75,100,150,200,250,500,1000];   // demo stake
 function setIdleUI(){
   if(window.AUDIO) AUDIO.setRound(false);
   bets.forEach(b=>b.live=false); refreshBets();
-  $('plaque').classList.remove('show'); $('winbox').classList.remove('show'); $('steps').classList.remove('show');
+  $('plaque').classList.add('show'); $('winbox').classList.remove('show'); $('steps').classList.add('show');   // the plaque and the multiplier row stay up between rounds
   $('pass').className='pass'; $('scene').classList.remove('flip'); $('scene2').classList.remove('flip');
   $('escapeBtn').classList.add('hide'); $('deeperBtn').classList.remove('hide'); $('deeperBtn').classList.add('breathe','betmode');
   $('deeperBtn').firstChild.textContent='BET';
@@ -1026,7 +1038,7 @@ async function enterVault(){
   bets.forEach(b=>{b.live=b.on;b.took=0;b.tookAt=0;});
   nonce++; await newSeeds(); collapseAt=await drawCollapse();
   inRound=true; pos=0; setRoundUI(); setMult(0,false);
-  $('plaqueCap').textContent='ENTERING THE VAULT'; $('mult').textContent='1.00x'; $('pwin').textContent=fmt(stake);
+  $('plaqueCap').textContent='ENTERING THE VAULT'; $('mult').textContent='1.00x'; showWin(fmt(stake));
   $('deeperBtn').firstChild.textContent='DEEPER'; betAt=performance.now(); $('deeperSub').textContent=`NEXT ROOM · ${mul(1).toFixed(2)}x`;
   refreshBets();
   setScene(SCENES.run,true); updateDanger(); hazardText(); refreshDepthBar();
@@ -1174,7 +1186,7 @@ function openHelp(){
     <p>② Tap <b>DEEPER</b> to run to the next room. Every room you pass makes your treasure bigger.</p>
     <p>③ Tap the green <b>CASH OUT</b> button to escape and keep your treasure. If the vault falls down while you are inside, you lose your bet.</p>
     <p>➕ Tap <b>+ BET 2</b> to place a second bet on the same round. Each bet has its own <b>CASH OUT</b> button, so you can cash one out early and let the other go deeper. A bet still inside when the vault falls is lost.</p>
-    <p>④ Pick a <b>risk level</b> at the bottom of the screen before the round. The number on each button is the chance that the vault falls in each room: ${VAULTS.map(v=>`<b>${v.name}</b> ${Math.round((1-v.p)*100)}%`).join(', ')}. A riskier level pays more for every room. The chance is the <b>same in every room</b> of a level: it never gets more or less likely as you go deeper.</p>
+    <p>④ Pick a <b>risk level</b> at the bottom of the screen before the round. It sets the chance that the vault falls in each room: ${VAULTS.map(v=>`<b>${v.name}</b> ${Math.round((1-v.p)*100)}%`).join(', ')}. A riskier level pays more for every room. The chance is the <b>same in every room</b> of a level: it never gets more or less likely as you go deeper. The top of the screen shows your multiplier and what it is worth, and under it the multipliers of the next rooms, before the round as well as during it.</p>
     <p>The biggest prize: ${VAULTS.map(v=>`${v.name} <b>${Math.floor(mulOf(v,v.N)).toLocaleString('en-US')}x</b> after ${v.N} rooms`).join(' · ')}.</p>
     <p>⑤ The game returns <b>98%</b> of all bets to players over time (RTP 98%), on every level and wherever you choose to cash out.</p>
     <p style="color:#8adfff">Demo with fun credits (auto-tops-up). Keys: Space=bet / go deeper · Enter=cash out everything · T=turbo.</p>
@@ -1239,15 +1251,16 @@ function refreshBets(){
     $('tookVal'+i).textContent='✓ '+fmt(b.took);
   });
   $('addBet').classList.toggle('hide',dual||inRound);
-  if(!inRound){ const t=roundStake(); $('deeperSub').textContent=`€${Number.isInteger(t)?t:t.toFixed(2)}`+(dual?' · 2 BETS':''); return; }
+  if(!inRound){ const t=roundStake(); $('deeperSub').textContent=`€${Number.isInteger(t)?t:t.toFixed(2)}`+(dual?' · 2 BETS':'');
+    $('mult').textContent='1.00x'; $('plaqueAmt').textContent=fmt(t); $('plaqueCap').textContent=VAULTS[vaultIdx].name+' LEVEL'; refreshDepthBar(); return; }
   $('escapeBtn').firstChild.textContent=liveBets().length>1?'ESCAPE ALL':'ESCAPE';
   $('escapeBtn').classList.toggle('dim',pos===0);
   $('escapeSub').textContent=pos===0?'TAKE THE TREASURE':'TAKE '+fmt(liveStake()*m);
-  $('pwin').textContent=fmt(liveStake()*m); $('winbox').classList.toggle('solo',!dual);
+  showWin(fmt(liveStake()*m)); $('winbox').classList.toggle('solo',!dual);
 }
 function refreshBet(){ refreshBets(); }
 // The risk level: a slim row of four buttons at the bottom of the screen. It can be changed only between rounds.
-function drawLevels(){ $('levels').innerHTML=VAULTS.map((v,i)=>`<button class="lv ${v.key}${i===vaultIdx?' sel':''}" role="radio" aria-checked="${i===vaultIdx}" aria-label="${v.name}: ${Math.round((1-v.p)*100)}% chance the vault falls in each room" onclick="setLevel(${i})">${v.name}<small>${Math.round((1-v.p)*100)}%</small></button>`).join(''); }
+function drawLevels(){ $('levels').innerHTML=VAULTS.map((v,i)=>`<button class="lv ${v.key}${i===vaultIdx?' sel':''}" role="radio" aria-checked="${i===vaultIdx}" aria-label="${v.name}: ${Math.round((1-v.p)*100)}% chance the vault falls in each room" onclick="setLevel(${i})">${v.name}</button>`).join(''); }
 function setLevel(i){ if(inRound||busy||ending) return sfx.denied(); if(i===vaultIdx) return;
   vaultIdx=i; try{localStorage.setItem('deeper.level',String(i));}catch(e){} sfx.tap(); drawLevels(); refreshBets(); }
 drawLevels();
