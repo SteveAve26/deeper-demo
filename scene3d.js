@@ -736,7 +736,9 @@ function buildSegment() {
     const sand = put(g, G.sand, mats.sand, s * (HALF_W - 1.1), .02, -ROOM / 2); sand.rotation.set(-Math.PI / 2, 0, s > 0 ? Math.PI : 0); sand.receiveShadow = true;
     for (const z of [-1.3, -7.7]) { box(g, mats.column, .42, HEIGHT, .9, s * (HALF_W - .2), HEIGHT / 2, z); box(g, mats.gold, .5, .14, 1.0, s * (HALF_W - .2), HEIGHT * .845, z); }
     // doorway at the far end of the room
-    box(g, mats.column, 1.5, HEIGHT, 1.2, s * (HALF_W - .75), HEIGHT / 2, -ROOM + .6, true);
+    // the jambs stop under the lintel: running them to the ceiling put their faces in exactly the same plane as the
+    // lintel's, and the two flickered through each other in the top corners whenever the camera moved a hair
+    box(g, mats.column, 1.5, 4.7, 1.2, s * (HALF_W - .75), 4.7 / 2, -ROOM + .6, true);
     box(g, mats.trim, 1.8, .4, 1.5, s * (HALF_W - .75), 4.5, -ROOM + .6);
     box(g, mats.pillar, 1.8, .5, 1.5, s * (HALF_W - .75), .25, -ROOM + .6);
     box(g, mats.gold, .1, 3.75, .12, s * (HALF_W - 1.52), 2.4, -ROOM + 1.22);
