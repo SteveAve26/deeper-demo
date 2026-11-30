@@ -549,6 +549,38 @@
   }
   /* ---------- phones held upright: the balance sits alone under the top row, at its own width ---------- */
   @media (orientation:portrait) and (max-width:700px){ .topright .pill{flex:none;padding:4px 14px 5px} }
+  /* ---------- risk levels: a slim row of four buttons at the very bottom of the screen, under the bet controls.
+     Chosen between rounds; during a round the row stays in place, locked, and shows the level being played ---------- */
+  .levels{position:absolute;left:18px;bottom:22px;z-index:6;display:flex;gap:3px;padding:3px;zoom:var(--ui,1);border-radius:99px;
+    background:rgba(14,9,4,.92);border:1px solid rgba(226,178,74,.45)}
+  .frame.over .levels{opacity:0;pointer-events:none}
+  .lv{min-width:84px;height:24px;padding:0 8px;border:0;border-radius:99px;background:transparent;color:#d9c79a;cursor:pointer;white-space:nowrap;
+    font-family:'Arial Black','Segoe UI',sans-serif;font-size:.6rem;letter-spacing:.4px;line-height:1;display:flex;align-items:center;justify-content:center;gap:4px}
+  .lv small{font-family:'Segoe UI',sans-serif;font-weight:700;font-size:.58rem;letter-spacing:0;color:#a8956a}
+  .lv.sel{background:linear-gradient(180deg,#ffe066 0%,#f4b52c 55%,#c47f12 100%);color:#2a1802;box-shadow:0 0 0 1.5px #fff0b0 inset}
+  .lv.sel small{color:#4a2e06}
+  .levels.locked{pointer-events:none}
+  .levels.locked .lv:not(.sel){opacity:.35}
+  .bets{bottom:58px}
+  .actions{bottom:22px}
+  @media (orientation:portrait) and (max-width:700px){
+    .levels{left:10px;right:10px;bottom:calc(22px + var(--sab))}
+    .lv{flex:1;min-width:0;padding:0 2px;gap:3px;font-size:.56rem}
+    .lv small{font-size:.56rem}
+    .actions{bottom:calc(64px + var(--sab))}
+    .bets{bottom:calc(148px + var(--sab))}
+    .winbox{bottom:calc(230px + var(--sab))}
+    .hz{bottom:calc(232px + var(--sab))}
+    .toast{bottom:calc(292px + var(--sab))}
+  }
+  @media (orientation:landscape) and (max-height:500px){
+    .levels{bottom:20px}
+    .lv{min-width:74px;height:22px}
+    .bets{bottom:54px}
+    .actions{bottom:20px}
+    .winbox{bottom:140px}
+    .hz{bottom:142px}
+  }
 </style>
 </head>
 <body>
@@ -591,6 +623,7 @@
   <div class="hz" id="hz"></div>
   <div class="steps" id="steps"></div>
 
+  <div class="levels" id="levels" role="radiogroup" aria-label="Risk level"></div>
   <div class="bets" id="bets">
     <div class="betbox" id="bet0">
       <div class="brow">
@@ -636,17 +669,24 @@ const S3D = () => !!(window.SCENE3D && window.SCENE3D.ready);
 document.addEventListener('scene3d-ready',()=>document.getElementById('frame').classList.add('s3d'));
 //============ CONFIG (locked math — unchanged & verified) ============
 const RTP = 0.98;
-// ONE vault, no level choice. It feels endless: there is no "last room" on screen.
-// The only stop is the 10,000x max-win cap — room 46 pays 9,032.10x and room 47 would pay 11,015x,
-// so a player who survives room 46 (about 1 round in 9,216) is auto-escaped there.
+// Four risk levels, picked on the game screen. A level is the chance that the vault survives each room (p);
+// it is the same in every room of that level. Every level returns the same RTP: a riskier level pays more per room.
+// Each level feels endless: there is no "last room" on screen. The only stop is the 10,000x max-win cap, so N is
+// the last room whose multiplier is still under the cap, and a player who survives it is auto-escaped there.
+const MAX_WIN = 10000;
 const VAULTS = [
-  {name:'THE VAULT', p:0.82, N:46, key:'vault'},
+  {name:'EASY',     p:0.96, key:'easy'},
+  {name:'MEDIUM',   p:0.88, key:'medium'},
+  {name:'HARD',     p:0.80, key:'hard'},
+  {name:'HARDCORE', p:0.60, key:'hardcore'},
 ];
+VAULTS.forEach(v=>{ let n=1; while(RTP/Math.pow(v.p,n+1)<=MAX_WIN) n++; v.N=n; });
 const HEAT_ROOMS = 20;                       // rooms over which the atmosphere ramps up (visual only — odds never change)
 const heat = () => inRound ? Math.min(1, pos/HEAT_ROOMS) : 0;
 const SCENES = {entrance:'art/scene-1-entrance.png', run:'art/scene-2-run.png', unstable:'art/scene-3-unstable.png', collapse:'art/scene-4-collapse.png'};
 
-let balance=100000, betIdx=4, vaultIdx=0;
+let balance=100000, betIdx=4, vaultIdx=1;   // MEDIUM unless the player picked another level before
+try{ const sv=localStorage.getItem('deeper.level'); if(sv!==null&&VAULTS[+sv]) vaultIdx=+sv; }catch(e){}
 // One or two bets ride the same round (the same vault, the same collapse room). Each is settled on its own:
 // taken out at the multiplier of the room it left from, or lost if it is still in when the vault falls.
 // `on` = part of the round, `live` = still inside, `took` = what it was paid, `tookAt` = the room it left from.
@@ -664,7 +704,8 @@ let serverSeed='', serverHash='', clientSeed='', nonce=0, lastReveal=null;
 
 const $ = id => document.getElementById(id);
 const fmt = n => '€'+n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
-const mul = n => RTP / Math.pow(VAULTS[vaultIdx].p, n);
+const mulOf = (v,n) => RTP / Math.pow(v.p, n);
+const mul = n => mulOf(VAULTS[vaultIdx], n);
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const lerp=(a,b,t)=>a+(b-a)*t;
 
@@ -1064,7 +1105,7 @@ async function doEscape(auto,which){
   if(perfect)sfx.perfect();else sfx.escape();
   setHero('cheer'); if(S3D()) SCENE3D.cheer();
   if(!S3D()) spawnCoins(Math.round(20+mul(pos)*6)); hitShake=4;
-  lastReveal={serverSeed,serverHash,clientSeed,nonce,collapseAt,cleared:pos,vault:VAULTS[vaultIdx].name};
+  lastReveal={serverSeed,serverHash,clientSeed,nonce,collapseAt,cleared:pos,vault:VAULTS[vaultIdx].name,p:VAULTS[vaultIdx].p,N:VAULTS[vaultIdx].N};
   pushFeed('YOU',mul(pos),true,perfect);
   if(S3D()){ $('frame').classList.add('over'); await wait(950); }   // let him turn and cheer first
   showEscape(win,perfect,auto);
@@ -1102,7 +1143,7 @@ function showTrapped(deathChamber,lost){
     ${roundTook()>0?`<div class="revl">Your other bet had already left with <b>${fmt(roundTook())}</b>.</div>`:''}
     <div class="revl">It fell in <b>room ${deathChamber}</b>. You had passed <b>${pos}</b> room${pos!==1?'s':''}. The fall was decided before you started — tap VERIFY to check.</div>
     <div class="cbtns"><button class="ghost" onclick="openVerify()">VERIFY 🛡️</button><button class="cont" onclick="closeOverlay()">TRY AGAIN</button></div>`;
-  lastReveal={serverSeed,serverHash,clientSeed,nonce,collapseAt:deathChamber,cleared:pos,vault:v.name};
+  lastReveal={serverSeed,serverHash,clientSeed,nonce,collapseAt:deathChamber,cleared:pos,vault:v.name,p:v.p,N:v.N};
   pushFeed('YOU',0,false,false,deathChamber);
 }
 function closeOverlay(){
@@ -1116,11 +1157,11 @@ function openVerify(){
   const r=lastReveal; sfx.card(true); $('modal').classList.add('show');
   $('mcard').innerHTML=`<h2>🛡️ PROVABLY FAIR</h2>
     <p>Every round's outcome is locked <b>before</b> you play. We show the SHA-256 hash of the server seed up front; after the round we reveal the seed so you can work out for yourself the exact room where the vault falls.</p>
-    ${r?`<div class="mrow"><span>Nonce</span><b>${r.nonce}</b></div><div class="mrow"><span>Room where it falls</span><b>${r.collapseAt>VAULTS[vaultIdx].N?'never (max win)':r.collapseAt}</b></div><div class="mrow"><span>Rooms you passed</span><b>${r.cleared}</b></div>
+    ${r?`<div class="mrow"><span>Nonce</span><b>${r.nonce}</b></div><div class="mrow"><span>Room where it falls</span><b>${r.collapseAt>r.N?'never (max win)':r.collapseAt}</b></div><div class="mrow"><span>Level</span><b>${r.vault} · ${Math.round((1-r.p)*100)}% risk per room</b></div><div class="mrow"><span>Rooms you passed</span><b>${r.cleared}</b></div>
     <p style="margin-top:10px">Server seed hash (shown before):</p><code>${r.serverHash}</code>
     <p style="margin-top:8px">Server seed (revealed):</p><code>${r.serverSeed}</code>
     <p style="margin-top:8px">Client seed:</p><code>${r.clientSeed}</code>
-    <p style="margin-top:10px">For each room k: <code>HMAC_SHA256(serverSeed, clientSeed:nonce:k)</code> → first 8 hex / 2^32 = u. If u &ge; ${VAULTS[vaultIdx].p} the vault falls as you enter room k.</p>`:`<p>Play a round, then come back to verify it.</p>`}
+    <p style="margin-top:10px">For each room k: <code>HMAC_SHA256(serverSeed, clientSeed:nonce:k)</code> → first 8 hex / 2^32 = u. If u &ge; ${r.p} the vault falls as you enter room k.</p>`:`<p>Play a round, then come back to verify it.</p>`}
     <p style="margin-top:10px">Set your own client seed (next round):</p><input class="seed" id="csIn" value="${clientSeed}">
     <button class="mclose" onclick="saveSeed()">SAVE & CLOSE</button>`;
 }
@@ -1133,8 +1174,9 @@ function openHelp(){
     <p>② Tap <b>DEEPER</b> to run to the next room. Every room you pass makes your treasure bigger.</p>
     <p>③ Tap the green <b>CASH OUT</b> button to escape and keep your treasure. If the vault falls down while you are inside, you lose your bet.</p>
     <p>➕ Tap <b>+ BET 2</b> to place a second bet on the same round. Each bet has its own <b>CASH OUT</b> button, so you can cash one out early and let the other go deeper. A bet still inside when the vault falls is lost.</p>
-    <p>④ The chance of the vault falling is the <b>same in every room: 18%</b>. It never gets more or less likely. The biggest prize is <b>9,032x</b> your bet, after 46 rooms.</p>
-    <p>⑤ The game returns <b>98%</b> of all bets to players over time (RTP 98%), wherever you choose to cash out.</p>
+    <p>④ Pick a <b>risk level</b> at the bottom of the screen before the round. The number on each button is the chance that the vault falls in each room: ${VAULTS.map(v=>`<b>${v.name}</b> ${Math.round((1-v.p)*100)}%`).join(', ')}. A riskier level pays more for every room. The chance is the <b>same in every room</b> of a level: it never gets more or less likely as you go deeper.</p>
+    <p>The biggest prize: ${VAULTS.map(v=>`${v.name} <b>${Math.floor(mulOf(v,v.N)).toLocaleString('en-US')}x</b> after ${v.N} rooms`).join(' · ')}.</p>
+    <p>⑤ The game returns <b>98%</b> of all bets to players over time (RTP 98%), on every level and wherever you choose to cash out.</p>
     <p style="color:#8adfff">Demo with fun credits (auto-tops-up). Keys: Space=bet / go deeper · Enter=cash out everything · T=turbo.</p>
     <button class="mclose" onclick="closeModal()">GOT IT</button>`;
 }
@@ -1151,10 +1193,12 @@ function pushFeed(name,m,win,perfect,deathCh){
   el.innerHTML=`<div><span class="n">${name}</span><span class="t">${t}</span></div>${right}`;
   list.prepend(el); while(list.children.length>7)list.removeChild(list.lastChild);
 }
+const FEED_MAX_X=40;
 function botFeed(){if(HAS_AUDIO())AUDIO.feedTick();const name=NAMES[Math.floor(Math.random()*NAMES.length)];
   // Half of the other players are trapped. The rest escape at a real multiplier of the ladder, most of them after a few rooms.
-  if(Math.random()<0.50){let n=1;while(n<24&&Math.random()<0.78)n++;pushFeed(name,mul(n),true,false);}
-  else{let d=1;while(d<24&&Math.random()<0.82)d++;pushFeed(name,0,false,false,d);}}
+  // A simulated player never shows a win above 40x: anything bigger in the feed is a real result (the player's own).
+  if(Math.random()<0.50){let n=1;while(n<24&&mul(n+1)<=FEED_MAX_X&&Math.random()<0.78)n++;pushFeed(name,mul(n),true,false);}
+  else{let d=1;while(d<24&&Math.random()<VAULTS[vaultIdx].p)d++;pushFeed(name,0,false,false,d);}}
 
 //============ LOADING SCREEN ============
 // Up from the first paint. The bar follows the real download of the 3D files (scene3d.js reports it); when the
@@ -1182,6 +1226,7 @@ $('escapeBtn').onclick=()=>{if(!$('escapeBtn').classList.contains('dim'))doEscap
 // CASH OUT button for the round (the Enter key cashes out everything still inside).
 function refreshBets(){
   const dual=bets[1].on, m=pos>0?mul(pos):1;
+  $('levels').classList.toggle('locked',inRound);
   betIdx=bets[0].idx;
   bets.forEach((b,i)=>{ const el=$('bet'+i);
     el.classList.toggle('off',!b.on);
@@ -1201,6 +1246,11 @@ function refreshBets(){
   $('pwin').textContent=fmt(liveStake()*m); $('winbox').classList.toggle('solo',!dual);
 }
 function refreshBet(){ refreshBets(); }
+// The risk level: a slim row of four buttons at the bottom of the screen. It can be changed only between rounds.
+function drawLevels(){ $('levels').innerHTML=VAULTS.map((v,i)=>`<button class="lv ${v.key}${i===vaultIdx?' sel':''}" role="radio" aria-checked="${i===vaultIdx}" aria-label="${v.name}: ${Math.round((1-v.p)*100)}% chance the vault falls in each room" onclick="setLevel(${i})">${v.name}<small>${Math.round((1-v.p)*100)}%</small></button>`).join(''); }
+function setLevel(i){ if(inRound||busy||ending) return sfx.denied(); if(i===vaultIdx) return;
+  vaultIdx=i; try{localStorage.setItem('deeper.level',String(i));}catch(e){} sfx.tap(); drawLevels(); refreshBets(); }
+drawLevels();
 function stepBet(i,d){ if(inRound) return sfx.denied(); const b=bets[i]; let was=b.idx; b.lastChip=0;
   if(b.custom!=null){   // from a typed amount, − and + go to the next ladder step below or above it
     const v=b.custom; b.custom=null; const k=d>0?BETS.findIndex(x=>x>v):BETS.map(x=>x<v).lastIndexOf(true); b.idx=k<0?(d>0?BETS.length-1:0):k; was=-1;
