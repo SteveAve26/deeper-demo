@@ -589,6 +589,36 @@
     .actions{bottom:20px}
     .hz{bottom:142px}
   }
+  /* ---------- live feed: two plain lines of text under the logo, no box and no background.
+     The balance sits in the top row on every screen ---------- */
+  .feed{top:63px;left:18px;right:auto;width:170px;background:none;border:0;border-radius:0;box-shadow:none;backdrop-filter:none;opacity:1;pointer-events:none}
+  .feed h3{display:none}
+  .feed .list{max-height:38px}
+  .fi{height:19px;padding:0;gap:8px;border-bottom:0;justify-content:flex-start;animation:feedfade .3s ease;text-shadow:0 1px 3px #000,0 0 6px rgba(0,0,0,.85)}
+  .fi>div:first-child{min-width:0;overflow:hidden}
+  .fi .n{display:block;font-size:.66rem;font-weight:700;color:#e3d6b0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .fi .t,.fi .r small{display:none}
+  .fi .r{font-size:.66rem;font-weight:800;white-space:nowrap}
+  .r.w{color:#8fe08a}
+  .r.l{color:#e39a86}
+  .frame.over .feed{opacity:0;transition:opacity .2s}
+  @media (orientation:portrait) and (max-width:700px){
+    .feed{top:42px;left:12px;width:150px}
+    .feed .list{max-height:34px}
+    .fi{height:17px}
+    .fi .n,.fi .r{font-size:.6rem}
+    .topright{flex-wrap:nowrap;gap:5px}
+    .topright::before{display:none}
+    .topright .pill{order:-1;flex:none;padding:3px 8px 4px}
+    .topright .ico{width:36px;height:36px}
+    .pill .v{font-size:.76rem;letter-spacing:.2px}
+    .pill .k{font-size:.4rem;letter-spacing:1px}
+    .plaque{top:84px}
+    .steps{top:156px}
+  }
+  @media (orientation:landscape) and (max-height:500px){
+    .feed{top:62px;left:18px;width:160px}
+  }
 </style>
 </head>
 <body>
@@ -1203,7 +1233,7 @@ function pushFeed(name,m,win,perfect,deathCh){
   else right=`<div class="r l">trapped<small>room ${deathCh||Math.ceil(Math.random()*10)}</small></div>`;
   const el=document.createElement('div'); el.className='fi';
   el.innerHTML=`<div><span class="n">${name}</span><span class="t">${t}</span></div>${right}`;
-  list.prepend(el); while(list.children.length>7)list.removeChild(list.lastChild);
+  list.prepend(el); while(list.children.length>2)list.removeChild(list.lastChild);   // the feed shows two lines
 }
 const FEED_MAX_X=40;
 function botFeed(){if(HAS_AUDIO())AUDIO.feedTick();const name=NAMES[Math.floor(Math.random()*NAMES.length)];
